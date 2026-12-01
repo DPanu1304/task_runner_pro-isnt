@@ -9,6 +9,8 @@ PORT=$(( 20000 + RANDOM % 10000 ))
 CONFIG="$ROOT_DIR/config.json"
 ORIG_CONFIG_BACKUP="$CONFIG.bak.$$"
 DATA_DIR="$ROOT_DIR/data-test-$$"
+FIFO_DATA_DIR="$ROOT_DIR/data-test-fifo-$$"
+ORDER_FILE="/tmp/jobrunner-fifo-$$.txt"
 
 [ -f "$CONFIG" ] && cp "$CONFIG" "$ORIG_CONFIG_BACKUP"
 cat > "$CONFIG" <<JSON
@@ -34,6 +36,8 @@ cleanup() {
     pkill -9 -x server 2>/dev/null || true
     pkill -9 -f "src/server daemon" 2>/dev/null || true
     rm -rf "$DATA_DIR"
+    rm -rf "$FIFO_DATA_DIR"
+    rm -f "$ORDER_FILE"
     rm -f "$CONFIG"
     [ -f "$ORIG_CONFIG_BACKUP" ] && mv "$ORIG_CONFIG_BACKUP" "$CONFIG"
 }
@@ -240,6 +244,50 @@ status_out=$("$SERVER" status "$meta_id")
 echo "$status_out" | grep -q "out-$marker" || fail "stdout no disponible tras reiniciar"
 echo "$status_out" | grep -q "err-$marker" || fail "stderr no disponible tras reiniciar"
 ok "args, timestamps y salida se conservan tras reiniciar"
+
+pkill -9 -f "src/server daemon" 2>/dev/null || true
+wait "$DAEMON_PID" 2>/dev/null
+
+# ========== PARTE 5: orden FIFO de QUEUED tras reinicio ==========
+rm -f "$ORDER_FILE"
+sed -i "s/\"max_workers\": [0-9]*/\"max_workers\": 1/" "$CONFIG"
+sed -i "s#\"data_dir\": \".*\"#\"data_dir\": \"$FIFO_DATA_DIR\"#" "$CONFIG"
+PORT=$(( 20000 + RANDOM % 10000 ))
+sed -i "s/\"port\": [0-9]*/\"port\": $PORT/" "$CONFIG"
+export JOBRUNNER_PORT="$PORT"
+"$SERVER" daemon >/dev/null 2>&1 &
+DAEMON_PID=$!
+sleep 0.5
+
+# Un job largo ocupa el único worker; los demás quedan en cola FIFO.
+"$SERVER" submit sleep 600 >/dev/null
+for token in A B C D; do
+    "$SERVER" submit sh -c "echo $token >> $ORDER_FILE" >/dev/null
+done
+sleep 0.3
+out=$("$SERVER" list QUEUED)
+echo "$out" | grep -q "count=4" || fail "no hay 4 jobs QUEUED antes del reinicio: $out"
+
+# Reiniciar: el RUNNING pasa a FAILED y los QUEUED deben ejecutarse en orden.
+pkill -9 -f "src/server daemon" 2>/dev/null || true
+wait "$DAEMON_PID" 2>/dev/null
+sleep 0.5
+
+PORT=$(( 20000 + RANDOM % 10000 ))
+sed -i "s/\"port\": [0-9]*/\"port\": $PORT/" "$CONFIG"
+export JOBRUNNER_PORT="$PORT"
+"$SERVER" daemon >/dev/null 2>&1 &
+DAEMON_PID=$!
+
+for _ in $(seq 1 50); do
+    [ -f "$ORDER_FILE" ] && [ "$(wc -l < "$ORDER_FILE")" -ge 4 ] && break
+    sleep 0.1
+done
+
+actual=$(tr '\n' ' ' < "$ORDER_FILE" 2>/dev/null || true)
+[ "$actual" = "A B C D " ] \
+    || fail "orden FIFO incorrecto tras reinicio: [$actual]"
+ok "orden FIFO de QUEUED conservado tras reinicio (A B C D)"
 
 pkill -9 -f "src/server daemon" 2>/dev/null || true
 wait "$DAEMON_PID" 2>/dev/null
