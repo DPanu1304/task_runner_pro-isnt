@@ -9,6 +9,7 @@
 
 #include <fcntl.h>
 #include <signal.h>
+#include <sys/prctl.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -75,6 +76,7 @@ bool spawn(Job& job) {
         return false;
     }
 
+    const pid_t parent_pid = ::getpid();
     const pid_t pid = ::fork();
     if (pid < 0) {
         ::close(out_fd); ::close(err_fd);
@@ -84,6 +86,15 @@ bool spawn(Job& job) {
     }
 
     if (pid == 0) {
+        // Evita dejar huérfanos si el daemon muere de forma abrupta (kill -9).
+        // Si el padre ya murió antes de fijar el atributo, salimos igualmente.
+        if (::prctl(PR_SET_PDEATHSIG, SIGKILL) == -1) {
+            std::fprintf(stderr, "[job_runner] prctl(PDEATHSIG) fallo: %s\n",
+                         std::strerror(errno));
+            ::_exit(127);
+        }
+        if (::getppid() != parent_pid) ::_exit(127);
+
         // Cada trabajo abre su propio grupo de procesos para poder aislarlo y
         // cancelarlo completo sin afectar al daemon ni a otros trabajos.
         ::setsid();
