@@ -12,8 +12,10 @@ warnings con `-Wall -Wextra -Werror -std=c++17`.
 
     make -C src test
 
-Ejecuta `verif/scripts/run_tests.sh`, que corre 9 casos (TC-001 a
-TC-021) y deja evidencia en `verif/results/<run-id>/`.
+Ejecuta `verif/scripts/run_tests.sh`, que corre todos los
+`verif/scripts/tc-*.sh` (actualmente 11 casos: TC-001, TC-002, TC-006,
+TC-007, TC-010, TC-011, TC-012, TC-016, TC-019, TC-020 y TC-021) y deja
+evidencia en `verif/results/<run-id>/`.
 
 ## Configuración — `config.json`
 
@@ -25,10 +27,11 @@ TC-021) y deja evidencia en `verif/results/<run-id>/`.
   "log_file": "jobrunner.log",
   "bind_ip": "127.0.0.1",
   "port": 8080,
-  "allowed_ips": ["127.0.0.1", "192.168.1.0"]
+  "allowed_ips": ["127.0.0.1", "192.168.1.0/24"]
 }
 
 - `bind_ip`: IP donde escucha el daemon (0.0.0.0 para todas las interfaces).
+  Una IP inválida aborta el arranque con error; no se cae en `INADDR_ANY`.
 - `port`: puerto TCP.
 - `allowed_ips`: IPs IPv4 autorizadas, por coincidencia exacta o en
   notación CIDR (por ejemplo `192.168.1.0/24`). Si la lista está vacía,
@@ -49,8 +52,9 @@ TC-021) y deja evidencia en `verif/results/<run-id>/`.
 - Versión: prefijo opcional `v1\t`; el cliente lo envía siempre. Otras
   versiones numéricas se rechazan con `ERR protocol: unsupported version`.
 - Verbo + argumentos separados por `\t`.
-- Verbo de respuesta: `OK` o `ERR`.
+- Respuesta: bloque de texto que empieza por `OK` o `ERR`.
 - Tamaño máximo de línea: 64 KB.
+- `SUBMIT` limita el comando a 1024 bytes y los argumentos a 256.
 - Una petición por conexión: las solicitudes secuenciales (RNF-24) se
   envían en conexiones sucesivas; no se multiplexan en una sola conexión.
 
@@ -87,7 +91,8 @@ Niveles: INFO, WARN, ERROR. Se abre en modo append.
 ## Cancelación
 
 - `QUEUED`: pasa a `CANCELED` sin señal.
-- `RUNNING`: SIGTERM, y tras 3 s SIGKILL (escalamiento).
+- `RUNNING`: SIGTERM al grupo de procesos del trabajo y, tras 3 s,
+  SIGKILL al grupo (escalamiento).
 
 ## Watchdog (Timeout automático)
 
