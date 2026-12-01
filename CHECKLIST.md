@@ -342,7 +342,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 - [x] Añadir `TC-005`: cancelación en cola y ejecución.
 - [x] Añadir `TC-008`: aislamiento de fallo.
 - [x] Añadir `TC-009`: cierre controlado.
-- [ ] Añadir `TC-013`: configuración y salud.
+- [x] Añadir `TC-013`: configuración y salud.
 - [ ] Añadir `TC-014`: construcción desde clon limpio.
 - [ ] Añadir `TC-015`: usabilidad documental.
 - [ ] Añadir `TC-017`: cancelaciones concurrentes.
