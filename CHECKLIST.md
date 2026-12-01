@@ -303,7 +303,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 - [x] Extender el cierre ordenado hasta confirmar reaping o superar el deadline real de escalamiento.
 - [x] Añadir `TC-020` para terminación inesperada del hijo.
 - [x] Añadir prueba de no-orfandad después de `kill -9` del daemon.
-- [ ] Verificar que el cierre no deja sockets, ficheros temporales ni procesos.
+- [x] Verificar que el cierre no deja sockets, ficheros temporales ni procesos.
 
 ### Prioridad P3 — Endurecimiento de red y validación
 
