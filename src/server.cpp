@@ -10,9 +10,6 @@
 
 namespace {
 
-constexpr std::size_t kMaxCommandLen = 1024;
-constexpr std::size_t kMaxArgs       = 256;
-
 std::int64_t now_ns() {
     struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
     return (std::int64_t)ts.tv_sec * 1'000'000'000LL + (std::int64_t)ts.tv_nsec;

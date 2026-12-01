@@ -308,7 +308,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 ### Prioridad P3 — Endurecimiento de red y validación
 
 - [x] Imponer límite máximo de línea de red (por ejemplo, 64 KB).
-- [ ] Imponer límite máximo de comando y de número de argumentos en el daemon.
+- [x] Imponer límite máximo de comando y de número de argumentos en el daemon.
 - [ ] Imponer límite de clientes concurrentes y de descriptores abiertos.
 - [ ] Rechazar mensajes malformados con error claro, operación, causa y acción sugerida.
 - [ ] Registrar en bitácora los rechazos por límites, incluido `queue full`.

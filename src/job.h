@@ -3,9 +3,14 @@
 
 #include <sys/types.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
+
+// Límites de validación compartidos por el modo legacy y el daemon.
+constexpr std::size_t kMaxCommandLen = 1024;
+constexpr std::size_t kMaxArgs       = 256;
 
 enum class JobState {
     QUEUED,

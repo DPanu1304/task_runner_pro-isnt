@@ -99,6 +99,10 @@ std::string handle_request(JobRegistry& reg,
     if (verb == "SUBMIT") {
         if (parts.size() < 2 || parts[1].empty())
             return "ERR submit requires a command\n";
+        if (parts[1].size() > kMaxCommandLen)
+            return "ERR command too long (max 1024 bytes)\n";
+        if (parts.size() - 2 > kMaxArgs)
+            return "ERR too many arguments (max 256)\n";
 
         // ADR-0006: idempotencia temporal. Si ya hay un trabajo activo con el
         // mismo comando y argumentos, devolver su ID en lugar de crear otro.
