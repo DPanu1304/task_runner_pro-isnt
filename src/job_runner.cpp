@@ -60,15 +60,18 @@ std::unordered_map<int, std::int64_t> g_cancel_requested_ms;
 bool spawn(Job& job) {
     std::string out_p, err_p;
     if (!make_tmpfile(out_p) || !make_tmpfile(err_p)) {
-        std::fprintf(stderr, "[job_runner] mkstemp fallo: %s\n",
-                     std::strerror(errno));
+        const std::string why = std::strerror(errno);
+        std::fprintf(stderr, "[job_runner] mkstemp fallo: %s\n", why.c_str());
+        logger::error(job.id, "spawn failed: mkstemp: " + why);
         job.state = JobState::FAILED;
         return false;
     }
     const int out_fd = ::open(out_p.c_str(), O_RDWR);
     const int err_fd = ::open(err_p.c_str(), O_RDWR);
     if (out_fd < 0 || err_fd < 0) {
-        std::fprintf(stderr, "[job_runner] open tmp fallo\n");
+        const std::string why = std::strerror(errno);
+        std::fprintf(stderr, "[job_runner] open tmp fallo: %s\n", why.c_str());
+        logger::error(job.id, "spawn failed: open temp files: " + why);
         if (out_fd >= 0) ::close(out_fd);
         if (err_fd >= 0) ::close(err_fd);
         ::unlink(out_p.c_str());
@@ -80,6 +83,9 @@ bool spawn(Job& job) {
     const pid_t parent_pid = ::getpid();
     const pid_t pid = ::fork();
     if (pid < 0) {
+        const std::string why = std::strerror(errno);
+        std::fprintf(stderr, "[job_runner] fork fallo: %s\n", why.c_str());
+        logger::error(job.id, "spawn failed: fork: " + why);
         ::close(out_fd); ::close(err_fd);
         ::unlink(out_p.c_str()); ::unlink(err_p.c_str());
         job.state = JobState::FAILED;
@@ -137,6 +143,7 @@ int reap_finished(JobRegistry& reg) {
         if (!job) continue;
 
         job->finished_at_ns = now_ns();
+        bool unexpected_signal = false;
         if (WIFEXITED(status)) {
             job->exit_code = WEXITSTATUS(status);
             job->state = (job->exit_code == 0) ? JobState::SUCCEEDED
@@ -148,11 +155,18 @@ int reap_finished(JobRegistry& reg) {
                 job->state = JobState::CANCELED;
                 g_cancel_requested_ms.erase(job->id);
             } else {
-                job->state = JobState::FAILED;
+                job->state        = JobState::FAILED;
+                unexpected_signal = true;
             }
         } else {
             job->state     = JobState::FAILED;
             job->exit_code = -1;
+        }
+
+        if (unexpected_signal) {
+            logger::warn(job->id, "unexpected signal " +
+                             std::to_string(job->term_signal) +
+                             " (no cancellation requested)");
         }
 
         if (job->state == JobState::SUCCEEDED) {
@@ -182,8 +196,10 @@ bool request_cancel(Job& job) {
     if (job.pid <= 0) return false;
     // pid negativo: señal a todo el grupo de procesos del trabajo (creado con setsid).
     if (::kill(-job.pid, SIGTERM) == -1) {
+        const std::string why = std::strerror(errno);
         std::fprintf(stderr, "[job_runner] kill(-%d, SIGTERM) fallo: %s\n",
-                     job.pid, std::strerror(errno));
+                     job.pid, why.c_str());
+        logger::warn(job.id, "cancel failed: kill(SIGTERM) process group: " + why);
         return false;
     }
     g_cancel_requested_ms[job.id] = now_ms();
@@ -200,7 +216,13 @@ void escalate_cancels(JobRegistry& reg) {
             it = g_cancel_requested_ms.erase(it);
             continue;
         }
-        ::kill(-j->pid, SIGKILL);
+        if (::kill(-j->pid, SIGKILL) == -1) {
+            const std::string why = std::strerror(errno);
+            std::fprintf(stderr, "[job_runner] kill(-%d, SIGKILL) fallo: %s\n",
+                         j->pid, why.c_str());
+            logger::warn(j->id,
+                         "cancel failed: kill(SIGKILL) process group: " + why);
+        }
         ++it;
     }
 }
