@@ -328,7 +328,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 
 ### Prioridad P5 — Observabilidad, salud y errores
 
-- [ ] Registrar finalización de trabajos y transiciones a `SUCCEEDED`/`FAILED`/`CANCELED`.
+- [x] Registrar finalización de trabajos y transiciones a `SUCCEEDED`/`FAILED`/`CANCELED`.
 - [ ] Registrar señales inesperadas y errores de spawn/kill.
 - [ ] Registrar rechazos por límites y desconexiones.
 - [ ] Ampliar `HEALTH` con errores recientes y conteos por estado (RF-24).

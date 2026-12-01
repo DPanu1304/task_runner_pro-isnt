@@ -13,6 +13,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "log.h"
+
 namespace job_runner {
 
 namespace {
@@ -151,6 +153,17 @@ int reap_finished(JobRegistry& reg) {
         } else {
             job->state     = JobState::FAILED;
             job->exit_code = -1;
+        }
+
+        if (job->state == JobState::SUCCEEDED) {
+            logger::info(job->id, "finished: SUCCEEDED exit=0");
+        } else {
+            std::string msg = "finished: " +
+                              std::string(job_state_to_string(job->state)) +
+                              " exit=" + std::to_string(job->exit_code);
+            if (job->term_signal)
+                msg += " signal=" + std::to_string(job->term_signal);
+            logger::warn(job->id, msg);
         }
 
         read_file_into(job->stdout_fd, job->stdout_data);

@@ -325,7 +325,7 @@ std::string handle_request(JobRegistry& reg,
         if (j->state == JobState::QUEUED) {
             j->state = JobState::CANCELED;
             j->note  = "canceled while queued";
-            logger::warn(j->id, "cancel while QUEUED");
+            logger::warn(j->id, "cancel while QUEUED -> CANCELED");
             save_state(reg, data_dir);
             return "OK cancel requested (QUEUED)\n";
         }
