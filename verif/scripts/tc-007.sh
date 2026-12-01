@@ -169,6 +169,80 @@ ok "IDs siguen avanzando en un segundo reinicio (nuevo=$new_id2)"
 
 pkill -9 -f "src/server daemon" 2>/dev/null || true
 wait "$DAEMON_PID" 2>/dev/null
+
+# ========== PARTE 4: argumentos, timestamps y salida tras reinicio ==========
+PORT=$(( 20000 + RANDOM % 10000 ))
+sed -i "s/\"port\": [0-9]*/\"port\": $PORT/" "$CONFIG"
+export JOBRUNNER_PORT="$PORT"
+"$SERVER" daemon >/dev/null 2>&1 &
+DAEMON_PID=$!
+sleep 0.5
+
+marker="persist-$$-$RANDOM"
+submit_out=$("$SERVER" submit sh -c "echo out-$marker; echo err-$marker >&2")
+echo "$submit_out" | grep -q "OK id=" || fail "submit de metadatos falló: $submit_out"
+meta_id=$(echo "$submit_out" | grep -oE '(^| )id=[0-9]+' | head -1 | sed -E 's/.*id=//')
+[ -n "${meta_id:-}" ] || fail "no se pudo obtener el ID del job de metadatos"
+
+status_out=""
+for _ in $(seq 1 30); do
+    status_out=$("$SERVER" status "$meta_id" 2>/dev/null || true)
+    echo "$status_out" | grep -q "state=SUCCEEDED" && break
+    sleep 0.1
+done
+echo "$status_out" | grep -q "state=SUCCEEDED" \
+    || fail "el job de metadatos no terminó: $status_out"
+echo "$status_out" | grep -q "out-$marker" || fail "stdout no capturado antes del reinicio"
+echo "$status_out" | grep -q "err-$marker" || fail "stderr no capturado antes del reinicio"
+
+job_block() {
+    awk -v want="$1" '
+        /^  \{/ { inside=1; found=0; block="" }
+        inside {
+            line = $0
+            if (line ~ /^  \},$/) line = "  }"
+            block = block line "\n"
+        }
+        $0 ~ ("\"id\": " want ",") { found=1 }
+        /^  \}/ { if (inside && found) { printf "%s", block; exit } inside=0 }
+    ' "$DATA_DIR/jobs.json"
+}
+
+block_before=$(job_block "$meta_id")
+[ -n "$block_before" ] || fail "no se encontró el job $meta_id en jobs.json"
+echo "$block_before" | grep -q '"args": \["-c", "echo out-'"$marker"'; echo err-'"$marker"' >&2"\]' \
+    || fail "argumentos no persistidos"
+echo "$block_before" | grep -qE '"received_at_ns": [1-9][0-9]*' || fail "received_at_ns no persistido"
+echo "$block_before" | grep -qE '"started_at_ns": [1-9][0-9]*' || fail "started_at_ns no persistido"
+echo "$block_before" | grep -qE '"finished_at_ns": [1-9][0-9]*' || fail "finished_at_ns no persistido"
+echo "$block_before" | grep -q "out-$marker" || fail "stdout no persistido"
+echo "$block_before" | grep -q "err-$marker" || fail "stderr no persistido"
+ok "args, timestamps y salida persistidos antes del reinicio"
+
+# Reiniciar y comprobar que el bloque del job no cambia.
+pkill -9 -f "src/server daemon" 2>/dev/null || true
+wait "$DAEMON_PID" 2>/dev/null
+sleep 0.5
+
+PORT=$(( 20000 + RANDOM % 10000 ))
+sed -i "s/\"port\": [0-9]*/\"port\": $PORT/" "$CONFIG"
+export JOBRUNNER_PORT="$PORT"
+"$SERVER" daemon >/dev/null 2>&1 &
+DAEMON_PID=$!
+sleep 0.5
+
+block_after=$(job_block "$meta_id")
+[ -n "$block_after" ] || fail "el job $meta_id desapareció tras reiniciar"
+[ "$block_before" = "$block_after" ] \
+    || fail "args/timestamps/salida cambiaron tras reiniciar"
+
+status_out=$("$SERVER" status "$meta_id")
+echo "$status_out" | grep -q "out-$marker" || fail "stdout no disponible tras reiniciar"
+echo "$status_out" | grep -q "err-$marker" || fail "stderr no disponible tras reiniciar"
+ok "args, timestamps y salida se conservan tras reiniciar"
+
+pkill -9 -f "src/server daemon" 2>/dev/null || true
+wait "$DAEMON_PID" 2>/dev/null
 echo
 echo "PASS: TC-007 (RF-12, RF-13, RNF-10, RNF-11, RNF-28)"
 exit 0

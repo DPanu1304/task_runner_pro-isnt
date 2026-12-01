@@ -285,7 +285,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 - [x] Persistir stdout/stderr capturados para que `status` conserve la salida tras reiniciar.
 - [x] Persistir y restaurar el orden FIFO de los trabajos `QUEUED`.
 - [x] Añadir regresión: reiniciar con IDs distintos de 1 y verificar que no se reutilizan ni se sobrescriben.
-- [ ] Añadir regresión: reiniciar y verificar que se conservan argumentos, timestamps y salida.
+- [x] Añadir regresión: reiniciar y verificar que se conservan argumentos, timestamps y salida.
 - [ ] Corregir TC-007 para cubrir IDs, metadatos, salida y orden FIFO tras reinicio.
 
 ### Prioridad P1 — Semántica de solicitudes duplicadas
