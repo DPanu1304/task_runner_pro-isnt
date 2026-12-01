@@ -349,7 +349,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 - [x] Añadir `TC-019`: desconexión durante solicitud.
 - [x] Añadir `TC-022`: interrupción durante persistencia.
 - [x] Añadir `TC-024`: liberación de recursos bajo carga.
-- [ ] Completar los documentos de caso que faltan en `verif/test-cases/`.
+- [x] Completar los documentos de caso que faltan en `verif/test-cases/`.
 
 ### Prioridad P7 — Trazabilidad y documentación
 
