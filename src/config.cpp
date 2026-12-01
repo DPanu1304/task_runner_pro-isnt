@@ -38,6 +38,7 @@ void write_default(const std::string& path, const Config& c) {
         << "  \"max_workers\": "    << c.max_workers    << ",\n"
         << "  \"max_queue_size\": " << c.max_queue_size << ",\n"
         << "  \"max_timeout_sec\": " << c.max_timeout_sec << ",\n"
+        << "  \"max_output_bytes\": " << c.max_output_bytes << ",\n"
         << "  \"data_dir\": \""     << c.data_dir       << "\",\n"
         << "  \"log_file\": \""     << c.log_file       << "\",\n"
         << "  \"socket_path\": \""  << c.socket_path    << "\"\n"
@@ -64,6 +65,8 @@ Config load_config(const std::string& path) {
             c.max_queue_size  = to_int(extract_value(line), c.max_queue_size);
         else if (has_key(line, "max_timeout_sec"))
             c.max_timeout_sec = to_int(extract_value(line), c.max_timeout_sec);
+        else if (has_key(line, "max_output_bytes"))
+            c.max_output_bytes = to_int(extract_value(line), c.max_output_bytes);
         else if (has_key(line, "data_dir"))
             c.data_dir        = extract_value(line);
         else if (has_key(line, "log_file"))

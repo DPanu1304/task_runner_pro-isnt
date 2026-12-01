@@ -40,12 +40,26 @@ bool make_tmpfile(std::string& path_out) {
     return true;
 }
 
-bool read_file_into(int fd, std::string& out) {
+bool read_file_into(int fd, std::string& out, std::size_t max_bytes,
+                    bool& truncated) {
+    truncated = false;
     if (fd < 0) return false;
     if (::lseek(fd, 0, SEEK_SET) == (off_t)-1) return false;
     char buf[4096];
     for (;;) {
-        const ssize_t n = ::read(fd, buf, sizeof(buf));
+        std::size_t room = sizeof(buf);
+        if (max_bytes > 0) {
+            if (out.size() >= max_bytes) {
+                char extra;
+                const ssize_t n = ::read(fd, &extra, 1);
+                if (n > 0) truncated = true;
+                else if (n < 0 && errno == EINTR) continue;
+                break;
+            }
+            room = max_bytes - out.size();
+            if (room > sizeof(buf)) room = sizeof(buf);
+        }
+        const ssize_t n = ::read(fd, buf, room);
         if (n > 0) { out.append(buf, static_cast<size_t>(n)); continue; }
         if (n == 0) break;
         if (errno == EINTR) continue;
@@ -55,7 +69,12 @@ bool read_file_into(int fd, std::string& out) {
 }
 
 std::unordered_map<int, std::int64_t> g_cancel_requested_ms;
+std::size_t g_max_output_bytes = 1048576;
 } // namespace
+
+void set_output_limit(std::size_t bytes) {
+    g_max_output_bytes = bytes;
+}
 
 bool spawn(Job& job) {
     std::string out_p, err_p;
@@ -140,7 +159,10 @@ int reap_finished(JobRegistry& reg) {
 
         Job* job = nullptr;
         for (Job* j : reg.all()) if (j->pid == pid) { job = j; break; }
-        if (!job) continue;
+        if (!job) {
+            logger::info(-1, "reaped orphan child pid=" + std::to_string(pid));
+            continue;
+        }
 
         job->finished_at_ns = now_ns();
         bool unexpected_signal = false;
@@ -180,8 +202,18 @@ int reap_finished(JobRegistry& reg) {
             logger::warn(job->id, msg);
         }
 
-        read_file_into(job->stdout_fd, job->stdout_data);
-        read_file_into(job->stderr_fd, job->stderr_data);
+        bool out_truncated = false;
+        bool err_truncated = false;
+        read_file_into(job->stdout_fd, job->stdout_data, g_max_output_bytes,
+                       out_truncated);
+        read_file_into(job->stderr_fd, job->stderr_data, g_max_output_bytes,
+                       err_truncated);
+        if (out_truncated || err_truncated) {
+            if (!job->note.empty()) job->note += "; ";
+            job->note += "output truncated";
+            logger::warn(job->id, "output truncated at " +
+                             std::to_string(g_max_output_bytes) + " bytes");
+        }
         if (job->stdout_fd >= 0) { ::close(job->stdout_fd); job->stdout_fd = -1; }
         if (job->stderr_fd >= 0) { ::close(job->stderr_fd); job->stderr_fd = -1; }
         if (!job->stdout_path.empty()) { ::unlink(job->stdout_path.c_str()); job->stdout_path.clear(); }

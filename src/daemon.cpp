@@ -16,6 +16,7 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
+#include <sys/prctl.h>
 #include <sys/resource.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -52,6 +53,17 @@ void apply_descriptor_limit() {
     std::fprintf(stderr, "[daemon] limite de descriptores: %lu\n",
                  static_cast<unsigned long>(target));
     logger::info(-1, "descriptor limit applied: " + std::to_string(target));
+}
+
+void apply_subreaper() {
+#ifdef PR_SET_CHILD_SUBREAPER
+    if (::prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) == -1) {
+        logger::warn(-1, "prctl(PR_SET_CHILD_SUBREAPER) fallo: " +
+                         std::string(std::strerror(errno)));
+        return;
+    }
+    logger::info(-1, "child subreaper enabled");
+#endif
 }
 
 std::int64_t now_ns() {
@@ -392,12 +404,31 @@ int run_daemon() {
     const Config cfg = load_config("config.json");
     logger::init(cfg.log_file);
     apply_descriptor_limit();
+    apply_subreaper();
+    job_runner::set_output_limit(
+        cfg.max_output_bytes > 0
+            ? static_cast<std::size_t>(cfg.max_output_bytes)
+            : 0);
     logger::info(-1, "daemon starting");
     std::fprintf(stderr,
         "[daemon] config: max_workers=%d, max_queue_size=%d, "
-        "max_timeout_sec=%d, socket=%s\n",
+        "max_timeout_sec=%d, max_output_bytes=%d, socket=%s\n",
         cfg.max_workers, cfg.max_queue_size, cfg.max_timeout_sec,
-        cfg.socket_path.c_str());
+        cfg.max_output_bytes, cfg.socket_path.c_str());
+
+    if (cfg.port <= 0 || cfg.port > 65535) {
+        std::fprintf(stderr,
+            "[daemon] config: port inválido %d; action: usa un puerto 1-65535\n",
+            cfg.port);
+        logger::error(-1, "invalid port " + std::to_string(cfg.port));
+        return 2;
+    }
+    if (cfg.data_dir.empty()) {
+        std::fprintf(stderr,
+            "[daemon] config: data_dir vacío; action: indica un directorio\n");
+        logger::error(-1, "empty data_dir");
+        return 2;
+    }
 
     const int listen_fd = ipc::listen_tcp(cfg.bind_ip, cfg.port);
     if (listen_fd < 0) {

@@ -12,12 +12,16 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "log.h"
+
 namespace {
 
 bool ensure_dir(const std::string& data_dir) {
     if (::mkdir(data_dir.c_str(), 0755) == 0) return true;
-    if (errno == EEXIST) return true;
-    return false;
+    if (errno != EEXIST) return false;
+    struct stat st{};
+    if (::stat(data_dir.c_str(), &st) != 0) return false;
+    return S_ISDIR(st.st_mode);
 }
 
 std::string extract_json_string(const std::string& line, const std::string& key) {
@@ -93,6 +97,18 @@ std::string trim(const std::string& s) {
     if (begin == std::string::npos) return "";
     const auto end = s.find_last_not_of(" \t\r\n");
     return s.substr(begin, end - begin + 1);
+}
+
+std::string compact_json(const std::string& path) {
+    std::ifstream f(path);
+    if (!f.is_open()) return "";
+    std::string out;
+    char c;
+    while (f.get(c)) {
+        if (c == ' ' || c == '\t' || c == '\n' || c == '\r') continue;
+        out.push_back(c);
+    }
+    return out;
 }
 
 std::vector<std::string> extract_string_array(const std::string& line) {
@@ -324,8 +340,22 @@ bool load_state(JobRegistry& reg, const std::string& data_dir) {
         }
     }
 
-    if (had_job) apply_recovery_policy(reg);
-    return had_job;
+    if (had_job) {
+        apply_recovery_policy(reg);
+        return true;
+    }
+
+    const std::string compact = compact_json(path);
+    if (!compact.empty() && compact != "[]") {
+        const std::string corrupt = data_dir + "/jobs.json.corrupt";
+        if (::rename(path.c_str(), corrupt.c_str()) != 0) {
+            logger::error(-1, "corrupt state file; rename failed: " +
+                             std::string(std::strerror(errno)));
+        } else {
+            logger::warn(-1, "corrupt state file moved to " + corrupt);
+        }
+    }
+    return false;
 }
 
 void apply_recovery_policy(JobRegistry& reg) {
