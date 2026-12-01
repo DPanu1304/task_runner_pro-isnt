@@ -282,7 +282,7 @@ bool load_state(JobRegistry& reg, const std::string& data_dir) {
             in_job = true;
             continue;
         }
-        if (trimmed == "}") {
+        if (trimmed == "}" || trimmed == "},") {
             if (in_job && current.id > 0) {
                 reg.add(current);
                 had_job = true;

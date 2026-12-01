@@ -112,6 +112,61 @@ fi
 # Si el job 4 falló, es aceptable (el reinicio mató procesos); el test pasa
 ok "estado consistente tras reinicio (sin fantasmas)"
 
+# ========== PARTE 3: IDs únicos tras reinicio ==========
+out=$("$SERVER" list)
+max_id=$(echo "$out" | grep -oE '(^| )id=[0-9]+' | sed -E 's/.*id=//' | sort -n | tail -1)
+[ -n "${max_id:-}" ] || fail "no se pudo determinar el ID máximo"
+[ "$max_id" -gt 1 ] || fail "el escenario debe tener IDs distintos de 1 (max=$max_id)"
+
+# Referencia a un trabajo antiguo que no debe sobrescribirse.
+old_job=$("$SERVER" status 1)
+echo "$old_job" | grep -q "note=interrupted by restart" \
+    || fail "job 1 no tiene la nota esperada antes del reinicio"
+
+# Reiniciar con un estado cuyo ID máximo no es 1.
+pkill -9 -f "src/server daemon" 2>/dev/null || true
+wait "$DAEMON_PID" 2>/dev/null
+sleep 0.5
+
+PORT=$(( 20000 + RANDOM % 10000 ))
+sed -i "s/\"port\": [0-9]*/\"port\": $PORT/" "$CONFIG"
+export JOBRUNNER_PORT="$PORT"
+"$SERVER" daemon >/dev/null 2>&1 &
+DAEMON_PID=$!
+sleep 0.5
+
+new_out=$("$SERVER" submit sleep 0)
+echo "$new_out" | grep -q "OK id=" || fail "submit tras reinicio falló: $new_out"
+new_id=$(echo "$new_out" | grep -oE '(^| )id=[0-9]+' | head -1 | sed -E 's/.*id=//')
+[ -n "${new_id:-}" ] || fail "no se pudo obtener el ID del nuevo job"
+[ "$new_id" -gt "$max_id" ] \
+    || fail "ID reutilizado tras reinicio: nuevo=$new_id max_antiguo=$max_id"
+
+# El trabajo antiguo sigue intacto (no fue sobrescrito por el nuevo ID).
+old_job=$("$SERVER" status 1)
+echo "$old_job" | grep -q "note=interrupted by restart" \
+    || fail "job 1 fue sobrescrito tras reinicio"
+ok "IDs no reutilizados tras reinicio (nuevo=$new_id, max_antiguo=$max_id)"
+
+# Segundo ciclo de reinicio: los IDs deben seguir avanzando.
+pkill -9 -f "src/server daemon" 2>/dev/null || true
+wait "$DAEMON_PID" 2>/dev/null
+sleep 0.5
+
+PORT=$(( 20000 + RANDOM % 10000 ))
+sed -i "s/\"port\": [0-9]*/\"port\": $PORT/" "$CONFIG"
+export JOBRUNNER_PORT="$PORT"
+"$SERVER" daemon >/dev/null 2>&1 &
+DAEMON_PID=$!
+sleep 0.5
+
+new_out2=$("$SERVER" submit sleep 0)
+new_id2=$(echo "$new_out2" | grep -oE '(^| )id=[0-9]+' | head -1 | sed -E 's/.*id=//')
+[ -n "${new_id2:-}" ] || fail "no se pudo obtener el ID del segundo job nuevo"
+[ "$new_id2" -gt "$new_id" ] \
+    || fail "ID reutilizado en segundo reinicio: nuevo=$new_id2 anterior=$new_id"
+ok "IDs siguen avanzando en un segundo reinicio (nuevo=$new_id2)"
+
 pkill -9 -f "src/server daemon" 2>/dev/null || true
 wait "$DAEMON_PID" 2>/dev/null
 echo
