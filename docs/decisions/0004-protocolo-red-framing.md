@@ -17,7 +17,7 @@ implementar el diseño original o actualizar el ADR al protocolo real.
 ## Alternativas consideradas
 | # | Alternativa | Pros | Contras | Riesgos |
 |---|-------------|------|---------|---------|
-| 1 | TCP + framing longitud-prefijo + payload JSON-RPC | Framing explícito, no depende de `\n`; versionable con campo `v`; JSON es auditable y universal. | Obliga a parser JSON y a reescribir cliente, daemon y pruebas; overhead de parseo en cada mensaje. | Migración grande con riesgo de regresión en los 16 casos de prueba actuales. |
+| 1 | TCP + framing longitud-prefijo + payload JSON-RPC | Framing explícito, no depende de `\n`; versionable con campo `v`; JSON es auditable y universal. | Obliga a parser JSON y a reescribir cliente, daemon y pruebas; overhead de parseo en cada mensaje. | Migración grande con riesgo de regresión en los 17 casos de prueba actuales. |
 | 2 | TCP + líneas `\n` + campos `\t` (elegida) | Implementación simple; legible y depurable con `nc`; cubre I/O parcial y fragmentación leyendo hasta `\n`; sin dependencias externas. | Un argumento con `\t` o `\n` rompe el formato; la versión viaja como prefijo textual. | Se mitiga con límite de línea de 64 KB, validación de límites, descarte de solicitudes incompletas y rechazo explícito de versiones no soportadas. |
 | 3 | TCP + JSON delimitado por `\n` (NDJSON) | Trivial de parsear. | Se rompe si un string contiene `\n` sin escape; requiere disciplina de serialización. | Frágil ante clientes no conformes. |
 | 4 | gRPC / Protobuf | Tipado fuerte, codegen. | Dependencia pesada (protoc, libs), overkill para el alcance. | Rompe RNF-01 (clon limpio). |
