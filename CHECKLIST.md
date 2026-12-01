@@ -353,7 +353,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 
 ### Prioridad P7 — Trazabilidad y documentación
 
-- [ ] Rehacer la matriz con una fila por RF y una por RNF.
+- [x] Rehacer la matriz con una fila por RF y una por RNF.
 - [ ] Usar evidencia actual y estado real PASS/FAIL en la matriz.
 - [ ] Eliminar referencias a run-ids inexistentes.
 - [ ] Medir RNF-05 con 100 trabajos.
