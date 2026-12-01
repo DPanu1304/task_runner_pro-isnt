@@ -330,12 +330,20 @@ int run_daemon() {
 
     for (Job* j : reg.by_state(JobState::RUNNING))
         job_runner::request_cancel(*j);
-    for (int i = 0; i < 30; ++i) {
+
+    // Confirmar el reaping tras completar el escalamiento real SIGTERM -> SIGKILL:
+    // esperamos al deadline de gracia mas un margen para el propio SIGKILL y waitpid.
+    constexpr int kReapMarginMs = 2000;
+    const std::int64_t shutdown_deadline_ns =
+        now_ns() + static_cast<std::int64_t>(
+                       job_runner::kCancelGraceMs + kReapMarginMs) * 1'000'000LL;
+    while (reg.count_running() > 0 && now_ns() < shutdown_deadline_ns) {
         job_runner::reap_finished(reg);
         job_runner::escalate_cancels(reg);
         if (reg.count_running() == 0) break;
-        ::usleep(100 * 1000);
+        ::usleep(50 * 1000);
     }
+    job_runner::reap_finished(reg);
     save_state(reg, cfg.data_dir);
 
     logger::info(-1, "daemon stopping");

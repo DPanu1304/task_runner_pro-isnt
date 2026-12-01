@@ -16,7 +16,6 @@
 namespace job_runner {
 
 namespace {
-constexpr int kCancelGraceMs = 3000;
 
 std::int64_t now_ms() {
     using namespace std::chrono;

@@ -6,6 +6,9 @@
 
 namespace job_runner {
 
+// Tiempo de gracia entre SIGTERM y SIGKILL al cancelar un trabajo.
+constexpr int kCancelGraceMs = 3000;
+
 bool spawn(Job& job);
 int  reap_finished(JobRegistry& reg);
 bool request_cancel(Job& job);
