@@ -320,7 +320,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 
 ### Prioridad P4 — Protocolo y compatibilidad
 
-- [ ] Decidir entre implementar ADR-0004 o actualizarlo para reflejar el protocolo real `\n` + `\t`.
+- [x] Decidir entre implementar ADR-0004 o actualizarlo para reflejar el protocolo real `\n` + `\t`.
 - [ ] Añadir versión de protocolo y rechazo explícito de incompatibilidades (RNF-32).
 - [ ] Aclarar y probar el soporte de múltiples solicitudes secuenciales (RNF-24).
 - [ ] Actualizar `docs/technical-guide/README.md` y ADR-0004 para que coincidan con el código.
