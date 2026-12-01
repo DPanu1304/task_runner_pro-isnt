@@ -48,6 +48,21 @@ TC-021) y deja evidencia en `verif/results/<run-id>/`.
 - Verbo de respuesta: `OK` o `ERR`.
 - Tamaño máximo de línea: 64 KB.
 
+## Solicitudes duplicadas (ADR-0006)
+
+Antes de crear un trabajo, `SUBMIT` busca uno activo (`QUEUED` o `RUNNING`)
+con el mismo `command` y exactamente los mismos `args` (mismo orden y
+contenido, sin normalizar espacios ni rutas).
+
+- Si existe, no se crea ni encola nada y se responde:
+  `OK id=<id_existente> state=<QUEUED|RUNNING> duplicate=1`.
+- Si el trabajo idéntico ya terminó (`SUCCEEDED`, `FAILED`, `CANCELED`), se
+  trata como nuevo: recibe otro ID y entra en la cola.
+- Los duplicados no consumen un slot, por lo que no les afecta el rechazo
+  por cola llena.
+- El daemon es mono-hilo: la búsqueda y el alta son atómicas respecto a
+  otras solicitudes.
+
 ## Persistencia atómica
 
 1. Escribe en `data/jobs.json.tmp`.

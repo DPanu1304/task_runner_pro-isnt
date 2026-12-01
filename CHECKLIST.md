@@ -292,7 +292,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 
 - [x] Implementar ADR-0006 o modificar formalmente el ADR si se decide otra semántica.
 - [x] Comparar comando + argumentos en trabajos `QUEUED`/`RUNNING` y devolver el ID existente.
-- [ ] Documentar la respuesta y la semántica exacta de duplicados.
+- [x] Documentar la respuesta y la semántica exacta de duplicados.
 - [ ] Añadir `TC-018` para solicitudes duplicadas.
 
 ### Prioridad P2 — Ciclo de vida de procesos y cierre
