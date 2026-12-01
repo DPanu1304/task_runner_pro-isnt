@@ -78,6 +78,9 @@ std::string state_line(const Job& j) {
     std::ostringstream o;
     o << "id=" << j.id
       << " state=" << job_state_to_string(j.state)
+      << " received_at_ns=" << j.received_at_ns
+      << " started_at_ns="  << j.started_at_ns
+      << " finished_at_ns=" << j.finished_at_ns
       << " cmd=" << j.command
       << " pid=" << j.pid
       << " exit=" << j.exit_code;
