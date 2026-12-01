@@ -1,5 +1,6 @@
 #include "daemon.h"
 
+#include <cctype>
 #include <cerrno>
 #include <climits>
 #include <csignal>
@@ -121,6 +122,37 @@ bool parse_ipv4(const std::string& s, struct in_addr& out) {
     return ::inet_pton(AF_INET, s.c_str(), &out) == 1;
 }
 
+// Acepta un prefijo de versión "vN\t" al inicio de la petición. Sin prefijo
+// se asume la versión actual por compatibilidad. Devuelve la petición sin el
+// prefijo o deja en err el error de versión incompatible.
+std::string strip_protocol_version(const std::string& line, std::string& err) {
+    const auto tab = line.find('\t');
+    const std::string token =
+        line.substr(0, tab == std::string::npos ? line.size() : tab);
+    if (token.size() >= 2 && token[0] == 'v') {
+        bool all_digits = true;
+        for (std::size_t i = 1; i < token.size(); ++i) {
+            if (!std::isdigit(static_cast<unsigned char>(token[i]))) {
+                all_digits = false;
+                break;
+            }
+        }
+        if (all_digits) {
+            const std::string expected =
+                "v" + std::to_string(ipc::kProtocolVersion);
+            if (token != expected) {
+                err = "ERR protocol: unsupported version '" + token +
+                      "' (supported=" + std::to_string(ipc::kProtocolVersion) +
+                      "); action: use " + expected + "\n";
+                return "";
+            }
+            if (tab == std::string::npos) return "";
+            return line.substr(tab + 1);
+        }
+    }
+    return line;
+}
+
 // Una entrada de allowed_ips puede ser una IPv4 exacta o una red CIDR
 // (por ejemplo 192.168.1.0/24). Devuelve false si la entrada es inválida.
 bool ip_matches(const std::string& client_ip, const std::string& entry) {
@@ -153,6 +185,10 @@ std::string handle_request(JobRegistry& reg,
                            const std::string& data_dir) {
     while (!line.empty() && (line.back() == '\n' || line.back() == '\r'))
         line.pop_back();
+
+    std::string version_error;
+    line = strip_protocol_version(line, version_error);
+    if (!version_error.empty()) return version_error;
 
     if (line.empty())
         return "ERR request: empty message; action: send VERB[\\targs...]\n";

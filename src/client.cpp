@@ -32,7 +32,9 @@ int one_shot(const std::string& request) {
                   << host << ":" << port << "\n";
         return 3;
     }
-    ipc::send_all(fd, request);
+    const std::string framed =
+        "v" + std::to_string(ipc::kProtocolVersion) + "\t" + request;
+    ipc::send_all(fd, framed);
     // Usamos recv_line porque el daemon responde una sola línea (o bloque)
     const std::string resp = ipc::recv_all(fd);
     ::close(fd);

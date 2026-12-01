@@ -7,6 +7,8 @@ namespace ipc {
 constexpr std::size_t kMaxLineBytes = 64 * 1024;
 // Máximo de clientes pendientes en la cola del listener (backpressure).
 constexpr int kMaxConcurrentClients = 64;
+// Versión del protocolo de peticiones (prefijo opcional "vN\t").
+constexpr int kProtocolVersion = 1;
 
 int listen_unix(const std::string& path);
 int connect_unix(const std::string& path);

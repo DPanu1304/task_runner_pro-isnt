@@ -46,6 +46,8 @@ TC-021) y deja evidencia en `verif/results/<run-id>/`.
 ## Protocolo TCP
 
 - Una línea por petición, delimitador `\n`.
+- Versión: prefijo opcional `v1\t`; el cliente lo envía siempre. Otras
+  versiones numéricas se rechazan con `ERR protocol: unsupported version`.
 - Verbo + argumentos separados por `\t`.
 - Verbo de respuesta: `OK` o `ERR`.
 - Tamaño máximo de línea: 64 KB.

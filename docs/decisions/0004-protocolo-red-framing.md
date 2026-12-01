@@ -18,7 +18,7 @@ implementar el diseño original o actualizar el ADR al protocolo real.
 | # | Alternativa | Pros | Contras | Riesgos |
 |---|-------------|------|---------|---------|
 | 1 | TCP + framing longitud-prefijo + payload JSON-RPC | Framing explícito, no depende de `\n`; versionable con campo `v`; JSON es auditable y universal. | Obliga a parser JSON y a reescribir cliente, daemon y pruebas; overhead de parseo en cada mensaje. | Migración grande con riesgo de regresión en los 11 casos de prueba actuales. |
-| 2 | TCP + líneas `\n` + campos `\t` (elegida) | Implementación simple; legible y depurable con `nc`; cubre I/O parcial y fragmentación leyendo hasta `\n`; sin dependencias externas. | Un argumento con `\t` o `\n` rompe el formato; aún no hay campo de versión. | Se mitiga con límite de línea de 64 KB, validación de límites y descarte de solicitudes incompletas; la versión se trata en RNF-32. |
+| 2 | TCP + líneas `\n` + campos `\t` (elegida) | Implementación simple; legible y depurable con `nc`; cubre I/O parcial y fragmentación leyendo hasta `\n`; sin dependencias externas. | Un argumento con `\t` o `\n` rompe el formato; la versión viaja como prefijo textual. | Se mitiga con límite de línea de 64 KB, validación de límites, descarte de solicitudes incompletas y rechazo explícito de versiones no soportadas. |
 | 3 | TCP + JSON delimitado por `\n` (NDJSON) | Trivial de parsear. | Se rompe si un string contiene `\n` sin escape; requiere disciplina de serialización. | Frágil ante clientes no conformes. |
 | 4 | gRPC / Protobuf | Tipado fuerte, codegen. | Dependencia pesada (protoc, libs), overkill para el alcance. | Rompe RNF-01 (clon limpio). |
 | 5 | Sockets Unix locales + TCP solo para remoto | Mejor rendimiento local. | Duplica caminos de código; RF-19 pide misma semántica. | Aumenta superficie de test. |
@@ -32,8 +32,12 @@ original.
 
 Formato real:
 
-    VERBO[\targ1[\targ2...]]\n
+    [vN\t]VERBO[\targ1[\targ2...]]\n
 
+- Versión: prefijo opcional `vN\t`. El cliente envía siempre `v1`; los
+  mensajes sin prefijo se aceptan como `v1` por compatibilidad. Cualquier
+  otro `vN` numérico se rechaza con
+  `ERR protocol: unsupported version ... (supported=1)`.
 - Transporte: TCP IPv4 (`bind_ip`, `port`).
 - Codificación: texto UTF-8; petición de una sola línea.
 - Verbos: `PING`, `SUBMIT`, `STATUS`, `LIST`, `CANCEL`, `HEALTH`,
@@ -53,10 +57,10 @@ Formato real:
   implementación pequeña y sin dependencias; el formato es fácil de
   inspeccionar con herramientas de red. No hay migración ni regresión.
 * **Negativas/Mitigaciones:** Tabuladores o saltos de línea dentro de un
-  argumento rompen el parseo (limitación L-004 en `known-issues.md`). No
-  existe todavía versión de protocolo ni rechazo explícito de
-  incompatibilidades (RNF-32 queda pendiente y se tratará en un cambio
-  aparte). Al ser una petición por conexión, RNF-24 se cubre como
-  solicitudes secuenciales, no multiplexadas.
+  argumento rompen el parseo (limitación L-004 en `known-issues.md`). La
+  compatibilidad de versión se cubre con el prefijo `vN`, rechazando de
+  forma explícita las versiones distintas de `v1` (RNF-32). Al ser una
+  petición por conexión, RNF-24 se cubre como solicitudes secuenciales, no
+  multiplexadas.
 * **Trazabilidad:** RF-18, RF-19, RF-21, RF-22, RF-23, RNF-14, RNF-24,
   RNF-32.
