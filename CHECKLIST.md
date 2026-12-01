@@ -361,7 +361,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 - [x] Añadir documento de modelo de amenazas y mínimo privilegio (RNF-16).
 - [x] Añadir prueba de estrés y liberación de memoria/procesos/ficheros/sockets (RNF-33).
 - [x] Actualizar `README.md` al estado real del producto.
-- [ ] Actualizar `project-management/milestones.md`.
+- [x] Actualizar `project-management/milestones.md`.
 - [ ] Corregir la numeración de `docs/decisions/0006-solicitudes-duplicadas.md`.
 - [ ] Añadir configuración de formateo automático.
 - [ ] Evaluar análisis estático adicional.
