@@ -7,6 +7,7 @@
 #include <cstring>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <fcntl.h>
@@ -61,6 +62,16 @@ std::string state_line(const Job& j) {
     return o.str();
 }
 
+Job* find_active_duplicate(JobRegistry& reg, const std::string& command,
+                           const std::vector<std::string>& args) {
+    for (Job* j : reg.all()) {
+        if (j->state != JobState::QUEUED && j->state != JobState::RUNNING)
+            continue;
+        if (j->command == command && j->args == args) return j;
+    }
+    return nullptr;
+}
+
 bool try_spawn(JobRegistry& reg, Job& job) {
     (void)reg;
     job.started_at_ns = now_ns();
@@ -89,6 +100,17 @@ std::string handle_request(JobRegistry& reg,
         if (parts.size() < 2 || parts[1].empty())
             return "ERR submit requires a command\n";
 
+        // ADR-0006: idempotencia temporal. Si ya hay un trabajo activo con el
+        // mismo comando y argumentos, devolver su ID en lugar de crear otro.
+        std::vector<std::string> args(parts.begin() + 2, parts.end());
+        if (Job* existing = find_active_duplicate(reg, parts[1], args)) {
+            std::ostringstream o;
+            o << "OK id=" << existing->id
+              << " state=" << job_state_to_string(existing->state)
+              << " duplicate=1\n";
+            return o.str();
+        }
+
         const bool can_spawn = reg.can_spawn();
         const bool queue_ok  = reg.queue_has_space();
 
@@ -103,8 +125,7 @@ std::string handle_request(JobRegistry& reg,
         Job job{};
         job.id             = reg.next_id();
         job.command        = parts[1];
-        for (std::size_t i = 2; i < parts.size(); ++i)
-            job.args.push_back(parts[i]);
+        job.args           = std::move(args);
         job.received_at_ns = now_ns();
 
         if (can_spawn) {

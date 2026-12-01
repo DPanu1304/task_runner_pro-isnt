@@ -290,7 +290,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 
 ### Prioridad P1 — Semántica de solicitudes duplicadas
 
-- [ ] Implementar ADR-0006 o modificar formalmente el ADR si se decide otra semántica.
+- [x] Implementar ADR-0006 o modificar formalmente el ADR si se decide otra semántica.
 - [ ] Comparar comando + argumentos en trabajos `QUEUED`/`RUNNING` y devolver el ID existente.
 - [ ] Documentar la respuesta y la semántica exacta de duplicados.
 - [ ] Añadir `TC-018` para solicitudes duplicadas.

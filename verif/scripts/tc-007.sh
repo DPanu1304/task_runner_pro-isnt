@@ -50,8 +50,8 @@ cd "$ROOT_DIR" || fail "no puedo entrar a ROOT_DIR"
 DAEMON_PID=$!
 sleep 0.5
 
-"$SERVER" submit sleep 600 >/dev/null
-"$SERVER" submit sleep 600 >/dev/null
+"$SERVER" submit sleep 601 >/dev/null
+"$SERVER" submit sleep 602 >/dev/null
 sleep 0.5
 
 out=$("$SERVER" list)
@@ -84,10 +84,10 @@ echo "$out" | grep -q "note=interrupted by restart" || fail "no se marcó 'inter
 ok "recuperación: RUNNING -> FAILED (interrupted by restart)"
 
 # ========== PARTE 2: QUEUED se preserva ==========
-"$SERVER" submit sleep 600 >/dev/null
-"$SERVER" submit sleep 600 >/dev/null
-"$SERVER" submit sleep 600 >/dev/null
-out=$("$SERVER" submit sleep 600)
+"$SERVER" submit sleep 603 >/dev/null
+"$SERVER" submit sleep 604 >/dev/null
+"$SERVER" submit sleep 605 >/dev/null
+out=$("$SERVER" submit sleep 606)
 echo "$out" | grep -q "state=QUEUED" || fail "4to submit no quedó QUEUED: $out"
 sleep 0.5
 
@@ -164,7 +164,7 @@ export JOBRUNNER_PORT="$PORT"
 DAEMON_PID=$!
 sleep 0.5
 
-new_out2=$("$SERVER" submit sleep 0)
+new_out2=$("$SERVER" submit sleep 1)
 new_id2=$(echo "$new_out2" | grep -oE '(^| )id=[0-9]+' | head -1 | sed -E 's/.*id=//')
 [ -n "${new_id2:-}" ] || fail "no se pudo obtener el ID del segundo job nuevo"
 [ "$new_id2" -gt "$new_id" ] \

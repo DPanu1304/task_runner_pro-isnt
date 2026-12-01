@@ -45,14 +45,14 @@ DAEMON_PID=$!
 sleep 0.5
 
 # ---------- Llenar el sistema: 1 RUNNING + 2 QUEUED ----------
-out=$("$SERVER" submit sleep 600)
+out=$("$SERVER" submit sleep 601)
 echo "$out" | grep -q "state=RUNNING" || fail "1er submit no RUNNING: $out"
 sleep 0.2
 
-out=$("$SERVER" submit sleep 600)
+out=$("$SERVER" submit sleep 602)
 echo "$out" | grep -q "state=QUEUED" || fail "2do submit no QUEUED: $out"
 
-out=$("$SERVER" submit sleep 600)
+out=$("$SERVER" submit sleep 603)
 echo "$out" | grep -q "state=QUEUED" || fail "3er submit no QUEUED: $out"
 
 # Verificar estado con health (1 RUNNING + 2 QUEUED)
@@ -63,7 +63,7 @@ echo "$out" | grep -q "queued=2"  || fail "esperaba 2 queued antes del 4to submi
 ok "sistema lleno (1 RUNNING + 2 QUEUED)"
 
 # ---------- 4to debe ser rechazado ----------
-out=$("$SERVER" submit sleep 600)
+out=$("$SERVER" submit sleep 604)
 echo "$out" | grep -q "ERR queue full"      || fail "4to submit no fue rechazado: $out"
 echo "$out" | grep -q "max_queue_size=2"    || fail "rechazo no reporta max_queue_size: $out"
 echo "$out" | grep -q "running=1"           || fail "rechazo no reporta running: $out"
@@ -73,7 +73,7 @@ ok "rechazo explícito con diagnóstico (ERR queue full)"
 # ---------- 5. Tras liberar un slot, debe aceptar de nuevo ----------
 "$SERVER" cancel 1 >/dev/null
 sleep 1.5
-out=$("$SERVER" submit sleep 600)
+out=$("$SERVER" submit sleep 605)
 echo "$out" | grep -q "OK id=" || fail "no se recuperó tras liberar slot: $out"
 ok "acepta de nuevo al liberarse un slot"
 

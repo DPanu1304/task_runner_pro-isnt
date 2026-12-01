@@ -58,12 +58,12 @@ echo "$out" | grep -q "exit=3"       || fail "job 2 exit code no propagado"
 ok "submit + ID + exit code"
 
 # ---------- 2. Cola FIFO con límite de workers ----------
-"$SERVER" submit sleep 600 >/dev/null
-"$SERVER" submit sleep 600 >/dev/null
-"$SERVER" submit sleep 600 >/dev/null
-out=$("$SERVER" submit sleep 600)      # el 4to debe quedar QUEUED
+"$SERVER" submit sleep 601 >/dev/null
+"$SERVER" submit sleep 602 >/dev/null
+"$SERVER" submit sleep 603 >/dev/null
+out=$("$SERVER" submit sleep 604)      # el 4to debe quedar QUEUED
 echo "$out" | grep -q "state=QUEUED" || fail "4to submit no quedó QUEUED (límite no aplicado): $out"
-out=$("$SERVER" submit sleep 600)      # el 5to debe quedar QUEUED
+out=$("$SERVER" submit sleep 605)      # el 5to debe quedar QUEUED
 echo "$out" | grep -q "state=QUEUED" || fail "5to submit no quedó QUEUED: $out"
 
 sleep 0.5
