@@ -157,8 +157,9 @@ int reap_finished(JobRegistry& reg) {
 bool request_cancel(Job& job) {
     if (job.state != JobState::RUNNING && job.state != JobState::QUEUED) return false;
     if (job.pid <= 0) return false;
-    if (::kill(job.pid, SIGTERM) == -1) {
-        std::fprintf(stderr, "[job_runner] kill(%d, SIGTERM) fallo: %s\n",
+    // pid negativo: señal a todo el grupo de procesos del trabajo (creado con setsid).
+    if (::kill(-job.pid, SIGTERM) == -1) {
+        std::fprintf(stderr, "[job_runner] kill(-%d, SIGTERM) fallo: %s\n",
                      job.pid, std::strerror(errno));
         return false;
     }
@@ -176,7 +177,7 @@ void escalate_cancels(JobRegistry& reg) {
             it = g_cancel_requested_ms.erase(it);
             continue;
         }
-        ::kill(j->pid, SIGKILL);
+        ::kill(-j->pid, SIGKILL);
         ++it;
     }
 }
