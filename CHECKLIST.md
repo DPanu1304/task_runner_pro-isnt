@@ -297,7 +297,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 
 ### Prioridad P2 — Ciclo de vida de procesos y cierre
 
-- [ ] Crear un grupo de procesos por trabajo (`setsid`/`setpgid`).
+- [x] Crear un grupo de procesos por trabajo (`setsid`/`setpgid`).
 - [ ] Cancelar el grupo completo de procesos, no solo el PID del hijo directo.
 - [ ] Añadir `PR_SET_PDEATHSIG` o mecanismo equivalente para evitar huérfanos tras caída del daemon.
 - [ ] Extender el cierre ordenado hasta confirmar reaping o superar el deadline real de escalamiento.

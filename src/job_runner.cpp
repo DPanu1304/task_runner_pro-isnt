@@ -84,6 +84,10 @@ bool spawn(Job& job) {
     }
 
     if (pid == 0) {
+        // Cada trabajo abre su propio grupo de procesos para poder aislarlo y
+        // cancelarlo completo sin afectar al daemon ni a otros trabajos.
+        ::setsid();
+
         ::dup2(out_fd, STDOUT_FILENO);
         ::dup2(err_fd, STDERR_FILENO);
         ::close(out_fd);
