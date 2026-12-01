@@ -29,6 +29,8 @@ public:
     // Desencola el siguiente trabajo pendiente (FIFO) que esté QUEUED.
     // Devuelve -1 si no hay ninguno.
     int  dequeue_next();
+    // IDs de los trabajos QUEUED en orden FIFO (para persistencia).
+    std::vector<int> queued_ids() const;
     // Número de trabajos actualmente en RUNNING.
     int  count_running() const;
     // Número de trabajos actualmente en QUEUED.

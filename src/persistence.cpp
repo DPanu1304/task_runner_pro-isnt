@@ -188,9 +188,23 @@ bool save_state(const JobRegistry& reg, const std::string& data_dir) {
     // Serializar JSON en un buffer de memoria.
     std::string buf;
     buf += "[\n";
-    bool first = true;
+
+    // Escribir primero los trabajos QUEUED en orden FIFO para que load_state()
+    // los reencole en el mismo orden tras reiniciar.
+    std::vector<const Job*> ordered;
+    ordered.reserve(reg.jobs().size());
+    for (int id : reg.queued_ids()) {
+        auto it = reg.jobs().find(id);
+        if (it != reg.jobs().end()) ordered.push_back(&it->second);
+    }
     for (const auto& kv : reg.jobs()) {
-        const Job& j = kv.second;
+        if (kv.second.state == JobState::QUEUED) continue;
+        ordered.push_back(&kv.second);
+    }
+
+    bool first = true;
+    for (const Job* jp : ordered) {
+        const Job& j = *jp;
         if (!first) buf += ",\n";
         first = false;
         buf += "  {\n";

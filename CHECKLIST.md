@@ -283,7 +283,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 - [x] Restaurar `next_id_` al cargar: `next_id_ = max(id)` de los jobs persistidos.
 - [x] Persistir `args`, `received_at_ns`, `started_at_ns`, `finished_at_ns` y `pid`.
 - [x] Persistir stdout/stderr capturados para que `status` conserve la salida tras reiniciar.
-- [ ] Persistir y restaurar el orden FIFO de los trabajos `QUEUED`.
+- [x] Persistir y restaurar el orden FIFO de los trabajos `QUEUED`.
 - [ ] Añadir regresión: reiniciar con IDs distintos de 1 y verificar que no se reutilizan ni se sobrescriben.
 - [ ] Añadir regresión: reiniciar y verificar que se conservan argumentos, timestamps y salida.
 - [ ] Corregir TC-007 para cubrir IDs, metadatos, salida y orden FIFO tras reinicio.

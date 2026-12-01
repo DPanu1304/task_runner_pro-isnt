@@ -56,6 +56,17 @@ int JobRegistry::dequeue_next() {
     return -1;
 }
 
+std::vector<int> JobRegistry::queued_ids() const {
+    std::vector<int> out;
+    out.reserve(fifo_.size());
+    for (int id : fifo_) {
+        auto it = jobs_.find(id);
+        if (it != jobs_.end() && it->second.state == JobState::QUEUED)
+            out.push_back(id);
+    }
+    return out;
+}
+
 int JobRegistry::count_running() const {
     int n = 0;
     for (const auto& kv : jobs_)
