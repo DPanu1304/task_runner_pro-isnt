@@ -57,7 +57,7 @@ Leyenda: PASS verificado · PARCIAL cobertura parcial · PENDIENTE sin evidencia
 | RNF-13  | Restringir acceso a localhost/subredes privadas          | verif/results/20261201-032253/tc-011.log                                   | PASS     |
 | RNF-14  | Validar longitudes y formato de todos los mensajes       | verif/results/20261201-032253/tc-012.log, verif/results/20261201-032253/tc-019.log (parcial)                 | PARCIAL     |
 | RNF-15  | Logs sin secretos ni contenido sensible                  | Revisión de `jobrunner.log` (parcial)    | PARCIAL     |
-| RNF-16  | Mínimo privilegio y modelo de amenazas documentado       | Pendiente de documento                   | PENDIENTE     |
+| RNF-16  | Mínimo privilegio y modelo de amenazas documentado       | `docs/technical-guide/threat-model.md`   | PASS    |
 | RNF-17  | Código modular por responsabilidades                     | verif/results/20261201-032253/tc-015.log, `src/*.cpp`                      | PASS     |
 | RNF-18  | Documentar interfaces y decisiones relevantes            | verif/results/20261201-032253/tc-015.log, `docs/decisions/`                | PASS     |
 | RNF-19  | Compilar sin advertencias nuevas con `-Werror`           | verif/results/20261201-032253/tc-014.log, `verif/results/20261201-032253/build.log`                      | PASS     |

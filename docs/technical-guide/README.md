@@ -108,6 +108,11 @@ como `CANCELED` con nota `timeout exceeded`. Desactivado con
 - `JOBRUNNER_PORT`: puerto del daemon (default 8080).
 - `JOBRUNNER_SOCKET`: ruta del socket Unix (solo modo legacy).
 
+## Seguridad
+
+Modelo de amenazas, supuestos de confianza y mínimo privilegio:
+`docs/technical-guide/threat-model.md`.
+
 ## Ver Known Issues
 
 Ver `docs/technical-guide/known-issues.md`.

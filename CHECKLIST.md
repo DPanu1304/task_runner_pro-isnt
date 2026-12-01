@@ -358,7 +358,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 - [x] Eliminar referencias a run-ids inexistentes.
 - [x] Medir RNF-05 con 100 trabajos.
 - [x] Medir RNF-06 con 500 registros.
-- [ ] Añadir documento de modelo de amenazas y mínimo privilegio (RNF-16).
+- [x] Añadir documento de modelo de amenazas y mínimo privilegio (RNF-16).
 - [ ] Añadir prueba de estrés y liberación de memoria/procesos/ficheros/sockets (RNF-33).
 - [ ] Actualizar `README.md` al estado real del producto.
 - [ ] Actualizar `project-management/milestones.md`.
