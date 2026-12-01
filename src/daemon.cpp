@@ -340,12 +340,19 @@ std::string handle_request(JobRegistry& reg,
     }
 
     if (verb == "HEALTH") {
+        job_runner::reap_finished(reg);
         std::ostringstream o;
         o << "OK\n"
-          << "running=" << reg.count_running() << "\n"
-          << "queued="  << reg.count_queued()  << "\n"
+          << "service=active\n"
+          << "running="   << reg.count_running() << "\n"
+          << "queued="    << reg.count_queued()  << "\n"
+          << "succeeded=" << reg.by_state(JobState::SUCCEEDED).size() << "\n"
+          << "failed="    << reg.by_state(JobState::FAILED).size()    << "\n"
+          << "canceled="  << reg.by_state(JobState::CANCELED).size()  << "\n"
           << "max_workers="    << reg.max_workers()    << "\n"
           << "max_queue_size=" << reg.max_queue_size() << "\n";
+        for (const auto& e : logger::recent_errors(5))
+            o << "recent_error=" << e << "\n";
         return o.str();
     }
 

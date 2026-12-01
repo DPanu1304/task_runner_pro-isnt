@@ -1,7 +1,9 @@
 #ifndef LOG_H
 #define LOG_H
 
+#include <cstddef>
 #include <string>
+#include <vector>
 
 // RF-14: bitácora con timestamp e ID de trabajo.
 // Uso:
@@ -19,6 +21,9 @@ void close();
 void info (int job_id, const std::string& msg);
 void warn (int job_id, const std::string& msg);
 void error(int job_id, const std::string& msg);
+
+// Últimos avisos/errores registrados (para HEALTH, RF-24).
+std::vector<std::string> recent_errors(std::size_t max = 5);
 
 } // namespace logger
 
