@@ -324,7 +324,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 - [x] Añadir versión de protocolo y rechazo explícito de incompatibilidades (RNF-32).
 - [x] Aclarar y probar el soporte de múltiples solicitudes secuenciales (RNF-24).
 - [x] Actualizar `docs/technical-guide/README.md` y ADR-0004 para que coincidan con el código.
-- [ ] Añadir `TC-023` de compatibilidad de protocolo.
+- [x] Añadir `TC-023` de compatibilidad de protocolo.
 
 ### Prioridad P5 — Observabilidad, salud y errores
 

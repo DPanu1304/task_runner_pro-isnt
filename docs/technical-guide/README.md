@@ -13,8 +13,8 @@ warnings con `-Wall -Wextra -Werror -std=c++17`.
     make -C src test
 
 Ejecuta `verif/scripts/run_tests.sh`, que corre todos los
-`verif/scripts/tc-*.sh` (actualmente 11 casos: TC-001, TC-002, TC-006,
-TC-007, TC-010, TC-011, TC-012, TC-016, TC-019, TC-020 y TC-021) y deja
+`verif/scripts/tc-*.sh` (actualmente 12 casos: TC-001, TC-002, TC-006,
+TC-007, TC-010, TC-011, TC-012, TC-016, TC-019, TC-020, TC-021 y TC-023) y deja
 evidencia en `verif/results/<run-id>/`.
 
 ## Configuración — `config.json`
