@@ -42,6 +42,8 @@ cleanup() {
 trap cleanup EXIT
 
 fd_count() { ls "/proc/$1/fd" 2>/dev/null | wc -l; }
+socket_count() { ls -l "/proc/$1/fd" 2>/dev/null | grep -c 'socket:'; }
+rss_kb() { awk '/VmRSS/ {print $2}' "/proc/$1/status" 2>/dev/null; }
 child_count() { pgrep -P "$1" 2>/dev/null | wc -l; }
 tmp_count() { find /tmp -maxdepth 1 -type f -name 'jobrunner-??????' 2>/dev/null | wc -l; }
 
@@ -54,8 +56,11 @@ out=$("$SERVER" health)
 echo "$out" | grep -q "service=active" || fail "el daemon no arrancó: $out"
 
 fd_before=$(fd_count "$DAEMON_PID")
+sock_before=$(socket_count "$DAEMON_PID")
+rss_before=$(rss_kb "$DAEMON_PID")
 tmp_before=$(tmp_count)
-ok "línea base: FDs=$fd_before, temporales=$tmp_before"
+[ -n "$rss_before" ] || fail "no se pudo leer VmRSS del daemon"
+ok "línea base: FDs=$fd_before, sockets=$sock_before, RSS=${rss_before}KB, temporales=$tmp_before"
 
 # ---------- Carga: 100 trabajos ----------
 for i in $(seq 1 "$NJOBS"); do
@@ -87,13 +92,19 @@ done
     || fail "quedaron hijos/zombies bajo el daemon: $(pgrep -P "$DAEMON_PID")"
 
 fd_after=$(fd_count "$DAEMON_PID")
+sock_after=$(socket_count "$DAEMON_PID")
+rss_after=$(rss_kb "$DAEMON_PID")
 tmp_after=$(tmp_count)
 [ "$fd_after" -le "$fd_before" ] \
     || fail "fuga de descriptores: antes=$fd_before después=$fd_after"
+[ "$sock_after" -eq "$sock_before" ] \
+    || fail "fuga de sockets: antes=$sock_before después=$sock_after"
+[ "$rss_after" -le $((rss_before + 32768)) ] \
+    || fail "crecimiento de memoria excesivo: antes=${rss_before}KB después=${rss_after}KB"
 [ "$tmp_after" -eq "$tmp_before" ] \
     || fail "fuga de temporales: antes=$tmp_before después=$tmp_after"
 [ ! -e "$DATA_DIR/jobs.json.tmp" ] || fail "quedó jobs.json.tmp tras la carga"
-ok "sin hijos, sin fuga de FDs (${fd_after}<=${fd_before}) ni temporales"
+ok "sin hijos, FDs ${fd_after}<=${fd_before}, sockets ${sock_after}=${sock_before}, RSS ${rss_after}KB (<= ${rss_before}+32MB) y sin temporales"
 
 # ---------- El servicio sigue operativo ----------
 out=$("$SERVER" submit echo after)
