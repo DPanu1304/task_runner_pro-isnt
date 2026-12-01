@@ -13,8 +13,8 @@
 
 | Fecha      | Hito | Tag sugerido | Evidencia |
 |------------|------|--------------|-----------|
-| 2026-10-30 | 1    | v0.1.0       | verif/results/20261030-094031/ |
-| 2026-10-30 | 2    | v0.2.0       | verif/results/20261030-223039/ |
+| 2026-10-30 | 1    | v0.1.0       | no conservada |
+| 2026-10-30 | 2    | v0.2.0       | no conservada |
 
 ## Estado actual
 Hito 2 cerrado con G2 superado. `make -C src test` → PASS=6 FAIL=0.

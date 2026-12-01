@@ -264,7 +264,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 
 - **Faltan casos de prueba exigidos:** `TC-003`, `TC-004`, `TC-005`, `TC-008`, `TC-009`, `TC-013`, `TC-014`, `TC-015`, `TC-017`, `TC-018`, `TC-019`, `TC-020`, `TC-022`, `TC-023`, `TC-024`.
 - **Solo existen 6 documentos de caso** en `verif/test-cases/`, aunque hay 9 scripts.
-- **La matriz de trazabilidad está sobredeclarada:** agrupa RNF-01..34 en bloques y los marca todos como ✅ sin evidencia individual. Además referencia el run-id `20261116-215124`, que no existe en `verif/results/`.
+- **La matriz de trazabilidad está sobredeclarada:** agrupa RNF-01..34 en bloques y los marca todos como ✅ sin evidencia individual. Además referenciaba un run-id inexistente (ya corregido).
 - **Documentación desactualizada/inconsistente:**
   - `README.md` sigue describiendo Hito 0 y socket Unix.
   - `project-management/milestones.md` marca Hitos 3–5 como pendientes.
@@ -355,7 +355,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 
 - [x] Rehacer la matriz con una fila por RF y una por RNF.
 - [x] Usar evidencia actual y estado real PASS/FAIL en la matriz.
-- [ ] Eliminar referencias a run-ids inexistentes.
+- [x] Eliminar referencias a run-ids inexistentes.
 - [ ] Medir RNF-05 con 100 trabajos.
 - [ ] Medir RNF-06 con 500 registros.
 - [ ] Añadir documento de modelo de amenazas y mínimo privilegio (RNF-16).
