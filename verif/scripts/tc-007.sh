@@ -58,6 +58,11 @@ out=$("$SERVER" list)
 echo "$out" | grep -q "count=2" || fail "no hay 2 jobs RUNNING"
 ok "2 jobs RUNNING persistidos"
 
+# PIDs de los hijos que deben morir cuando caiga el daemon (no-orfandad).
+PID1=$("$SERVER" status 1 | sed -n 's/.* pid=\([0-9][0-9]*\).*/\1/p')
+PID2=$("$SERVER" status 2 | sed -n 's/.* pid=\([0-9][0-9]*\).*/\1/p')
+[ -n "$PID1" ] && [ -n "$PID2" ] || fail "no se pudieron obtener los PIDs de los hijos"
+
 [ -f "$DATA_DIR/jobs.json" ] || fail "jobs.json no existe"
 ok "jobs.json existe en disco"
 
@@ -65,6 +70,20 @@ ok "jobs.json existe en disco"
 pkill -9 -f "src/server daemon" 2>/dev/null || true
 wait "$DAEMON_PID" 2>/dev/null
 sleep 0.5
+
+# Tras la caída abrupta del daemon no debe quedar ningún hijo huérfano vivo.
+for _i in $(seq 1 20); do
+    alive=0
+    for p in "$PID1" "$PID2"; do
+        kill -0 "$p" 2>/dev/null && alive=1
+    done
+    [ "$alive" -eq 0 ] && break
+    sleep 0.1
+done
+for p in "$PID1" "$PID2"; do
+    kill -0 "$p" 2>/dev/null && fail "hijo huérfano $p sigue vivo tras kill -9 del daemon"
+done
+ok "sin huérfanos tras kill -9 del daemon"
 
 grep -q "RUNNING" "$DATA_DIR/jobs.json" || fail "jobs.json no conserva RUNNING tras caída"
 ok "jobs.json conserva RUNNING tras caída (persistencia atómica)"

@@ -302,7 +302,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 - [x] Añadir `PR_SET_PDEATHSIG` o mecanismo equivalente para evitar huérfanos tras caída del daemon.
 - [x] Extender el cierre ordenado hasta confirmar reaping o superar el deadline real de escalamiento.
 - [x] Añadir `TC-020` para terminación inesperada del hijo.
-- [ ] Añadir prueba de no-orfandad después de `kill -9` del daemon.
+- [x] Añadir prueba de no-orfandad después de `kill -9` del daemon.
 - [ ] Verificar que el cierre no deja sockets, ficheros temporales ni procesos.
 
 ### Prioridad P3 — Endurecimiento de red y validación
