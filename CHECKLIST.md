@@ -363,6 +363,6 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 - [x] Actualizar `README.md` al estado real del producto.
 - [x] Actualizar `project-management/milestones.md`.
 - [x] Corregir la numeración de `docs/decisions/0006-solicitudes-duplicadas.md`.
-- [ ] Añadir configuración de formateo automático.
+- [x] Añadir configuración de formateo automático.
 - [ ] Evaluar análisis estático adicional.
 - [ ] Añadir workflow CI o documentar formalmente su ausencia.

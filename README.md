@@ -27,6 +27,12 @@ remoto por TCP en red privada.
 
 Genera el binario `src/server`.
 
+Formateo automático (requiere `clang-format`):
+
+    make -C src format
+
+La configuración está en `.clang-format` y `.editorconfig`.
+
 ## Configuración — `config.json`
 
 El daemon resuelve `config.json` relativo al directorio de trabajo. Los

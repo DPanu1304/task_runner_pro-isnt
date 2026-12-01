@@ -6,7 +6,7 @@ SRCS     = server.cpp exec_job.cpp job_registry.cpp job_runner.cpp \
            ipc.cpp daemon.cpp client.cpp config.cpp persistence.cpp log.cpp
 OBJS     = $(SRCS:.cpp=.o)
 
-.PHONY: all clean test
+.PHONY: all clean test format
 
 all: $(TARGET)
 
@@ -23,3 +23,6 @@ clean:
 
 test: $(TARGET)
 	bash ../verif/scripts/run_tests.sh
+
+format:
+	clang-format -i $(SRCS) $(wildcard *.h)
