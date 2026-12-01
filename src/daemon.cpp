@@ -482,14 +482,19 @@ int run_daemon() {
         if (!complete) {
             // El cliente se desconectó antes del '\n': la petición parcial
             // se descarta y no debe tener efecto alguno.
-            logger::warn(-1, "rejected request: incomplete message (no newline)");
+            if (req.empty())
+                logger::warn(-1, "client disconnected without a request");
+            else
+                logger::warn(-1,
+                             "rejected request: incomplete message (no newline)");
             ipc::send_all(cfd,
                 "ERR request: incomplete message; action: terminate requests with newline\n");
             ::close(cfd);
             continue;
         }
         const std::string resp = handle_request(reg, req, shutdown_flag, cfg.data_dir);
-        ipc::send_all(cfd, resp);
+        if (!ipc::send_all(cfd, resp))
+            logger::warn(-1, "client disconnected before receiving response");
         ::close(cfd);
     }
 
