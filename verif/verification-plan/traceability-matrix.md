@@ -47,7 +47,7 @@ Leyenda: PASS verificado · PARCIAL cobertura parcial · PENDIENTE sin evidencia
 | RNF-03  | Operación sin privilegios de root                        | verif/results/20261201-032253/tc-014.log (build/run sin root)              | PASS     |
 | RNF-04  | Mantener al menos 3 trabajos con límite 3                | verif/results/20261201-032253/tc-002.log, verif/results/20261201-032253/tc-013.log                           | PASS     |
 | RNF-05  | Status < 1 s con 100 trabajos                            | `verif/verification-plan/rnf-05-latency.md` | PASS    |
-| RNF-06  | Soportar al menos 500 registros sin pérdida              | Pendiente de prueba de escala            | PENDIENTE     |
+| RNF-06  | Soportar al menos 500 registros sin pérdida              | `verif/verification-plan/rnf-06-scale.md` | PASS    |
 | RNF-07  | No lanzar más procesos que el límite de concurrencia     | verif/results/20261201-032253/tc-002.log, verif/results/20261201-032253/tc-013.log                           | PASS     |
 | RNF-08  | Solicitud inválida o desconexión no tumba el servicio    | verif/results/20261201-032253/tc-008.log, verif/results/20261201-032253/tc-019.log                           | PASS     |
 | RNF-09  | Fallo de un trabajo no afecta a otros                    | verif/results/20261201-032253/tc-008.log, verif/results/20261201-032253/tc-020.log                           | PASS     |
