@@ -338,7 +338,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 ### Prioridad P6 — Verificación faltante
 
 - [x] Añadir `TC-003`: estados y tiempos.
-- [ ] Añadir `TC-004`: consulta y listado.
+- [x] Añadir `TC-004`: consulta y listado.
 - [ ] Añadir `TC-005`: cancelación en cola y ejecución.
 - [ ] Añadir `TC-008`: aislamiento de fallo.
 - [ ] Añadir `TC-009`: cierre controlado.
