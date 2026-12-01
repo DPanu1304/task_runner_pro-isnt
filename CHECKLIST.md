@@ -356,7 +356,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 - [x] Rehacer la matriz con una fila por RF y una por RNF.
 - [x] Usar evidencia actual y estado real PASS/FAIL en la matriz.
 - [x] Eliminar referencias a run-ids inexistentes.
-- [ ] Medir RNF-05 con 100 trabajos.
+- [x] Medir RNF-05 con 100 trabajos.
 - [ ] Medir RNF-06 con 500 registros.
 - [ ] Añadir documento de modelo de amenazas y mínimo privilegio (RNF-16).
 - [ ] Añadir prueba de estrés y liberación de memoria/procesos/ficheros/sockets (RNF-33).
