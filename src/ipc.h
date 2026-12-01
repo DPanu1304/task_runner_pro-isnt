@@ -1,12 +1,19 @@
 #ifndef IPC_H
 #define IPC_H
+#include <cstddef>
 #include <string>
 namespace ipc {
+// Tamaño máximo de una línea de petición de red, incluido el '\n' final.
+constexpr std::size_t kMaxLineBytes = 64 * 1024;
+
 int listen_unix(const std::string& path);
 int connect_unix(const std::string& path);
 bool send_all(int fd, const std::string& data);
 std::string recv_all(int fd);       // hasta EOF (cliente -> daemon ha cerrado)
-std::string recv_line(int fd);      // hasta '\n' (petición de una línea)
+// Hasta '\n' o hasta max_bytes. Si no llega '\n' dentro del límite, pone
+// *too_long = true y devuelve lo leído hasta ese momento.
+std::string recv_line(int fd, std::size_t max_bytes = kMaxLineBytes,
+                      bool* too_long = nullptr);
 std::string default_socket_path();
 
 // Funciones nuevas para TCP (Hito 3)

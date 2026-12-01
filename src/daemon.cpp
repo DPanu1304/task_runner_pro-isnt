@@ -322,7 +322,13 @@ int run_daemon() {
             continue;
         }
 
-        std::string req = ipc::recv_line(cfd);
+        bool too_long = false;
+        std::string req = ipc::recv_line(cfd, ipc::kMaxLineBytes, &too_long);
+        if (too_long) {
+            ipc::send_all(cfd, "ERR request too large: max 65536 bytes per line\n");
+            ::close(cfd);
+            continue;
+        }
         const std::string resp = handle_request(reg, req, shutdown_flag, cfg.data_dir);
         ipc::send_all(cfd, resp);
         ::close(cfd);
