@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TC-011: Whitelist de IPs.
+# TC-011: whitelist de IPs con denegación real desde una IP no permitida.
 # Cubre RF-20, RNF-13.
 set -uo pipefail
 
@@ -12,7 +12,8 @@ DATA_DIR="$ROOT_DIR/data-test-$$"
 LOG="/tmp/jobrunner-test-$$.log"
 
 [ -f "$CONFIG" ] && cp "$CONFIG" "$ORIG_CONFIG_BACKUP"
-# Solo permitimos 127.0.0.1 (local). Este test valida que local pasa y bloqueamos otros.
+# 127.0.0.1 (exacta) y 127.0.0.2/31 (CIDR, cubre .2 y .3) están permitidas.
+# 127.0.0.4 no lo está y debe ser rechazada por la whitelist, no por el bind.
 cat > "$CONFIG" <<JSON
 {
   "max_workers": 3,
@@ -22,7 +23,7 @@ cat > "$CONFIG" <<JSON
   "log_file": "$LOG",
   "bind_ip": "127.0.0.1",
   "port": $PORT,
-  "allowed_ips": ["127.0.0.1"]
+  "allowed_ips": ["127.0.0.1", "127.0.0.2/31"]
 }
 JSON
 
@@ -41,22 +42,33 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Envía una petición fijando la IP origen del cliente (loopback).
+ping_from() {
+    printf 'PING\n' | timeout 3 nc -w 2 -s "$1" 127.0.0.1 "$PORT" 2>/dev/null || true
+}
+
 cd "$ROOT_DIR" || fail "no puedo entrar a ROOT_DIR"
 "$SERVER" daemon >/dev/null 2>&1 &
 DAEMON_PID=$!
 sleep 0.5
 
-# ---------- 1. IP autorizada (127.0.0.1) funciona ----------
-out=$("$SERVER" submit echo "autorizado")
-echo "$out" | grep -q "OK id=1" || fail "IP autorizada rechazada: $out"
-ok "IP autorizada (127.0.0.1) conecta correctamente"
+# ---------- 1. IP exacta autorizada ----------
+out=$(ping_from 127.0.0.1)
+echo "$out" | grep -q "OK pong" || fail "IP exacta autorizada 127.0.0.1 rechazada: $out"
+ok "IP exacta autorizada (127.0.0.1) aceptada"
 
-# ---------- 2. El daemon no expone acceso a otras IPs ----------
-# Verificar que el daemon efectivamente está en 127.0.0.1 (no 0.0.0.0)
-# Intentar conectar a una IP no autorizada (127.0.0.2 es loopback alternativa)
-out=$(JOBRUNNER_HOST=127.0.0.2 JOBRUNNER_PORT=$PORT timeout 2 "$SERVER" submit echo rechazado 2>&1)
-echo "$out" | grep -qiE "error|denegado|no se pudo conectar" || fail "conexión desde IP no autorizada no fue rechazada: $out"
-ok "IP no autorizada rechazada"
+# ---------- 2. IP dentro del CIDR autorizado ----------
+out=$(ping_from 127.0.0.2)
+echo "$out" | grep -q "OK pong" || fail "IP 127.0.0.2 dentro de 127.0.0.2/31 rechazada: $out"
+ok "IP dentro del CIDR (127.0.0.2/31) aceptada"
+
+# ---------- 3. IP no autorizada: denegación real ----------
+out=$(ping_from 127.0.0.4)
+echo "$out" | grep -q "OK pong" && fail "IP no autorizada 127.0.0.4 fue aceptada: $out"
+sleep 0.2
+grep -q "acceso denegado desde 127.0.0.4" "$LOG" \
+    || fail "no hay registro de denegación para 127.0.0.4 en la bitácora"
+ok "IP no autorizada (127.0.0.4) rechazada y registrada"
 
 "$SERVER" shutdown >/dev/null 2>&1
 
