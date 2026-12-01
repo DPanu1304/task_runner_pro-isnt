@@ -30,7 +30,10 @@ TC-021) y deja evidencia en `verif/results/<run-id>/`.
 
 - `bind_ip`: IP donde escucha el daemon (0.0.0.0 para todas las interfaces).
 - `port`: puerto TCP.
-- `allowed_ips`: IPs autorizadas. Si está vacía, permite todo (útil para tests).
+- `allowed_ips`: IPs IPv4 autorizadas por coincidencia exacta. No admite
+  CIDR ni rangos: una entrada como `192.168.1.0/24` se compara como texto y
+  no autoriza la subred (limitación L-003 en `known-issues.md`). Si la lista
+  está vacía, permite todo (útil para tests).
 
 ## Arquitectura
 

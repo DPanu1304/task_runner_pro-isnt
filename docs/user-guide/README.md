@@ -57,7 +57,10 @@ Para conectar desde otra máquina en la misma LAN:
     ./src/server submit echo "remoto"
 
 **Importante:** La IP del cliente debe estar en `allowed_ips` del
-`config.json` del servidor.
+`config.json` del servidor. Solo se admiten IPs IPv4 exactas: no hay
+soporte de CIDR ni de rangos, así que para autorizar una subred hay que
+listar cada IP individualmente (limitación L-003 en
+`docs/technical-guide/known-issues.md`).
 
 ## Ejemplo completo — cola con límite
 
