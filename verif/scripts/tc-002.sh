@@ -57,6 +57,36 @@ echo "$out" | grep -q "state=FAILED" || fail "job 2 no FAILED"
 echo "$out" | grep -q "exit=3"       || fail "job 2 exit code no propagado"
 ok "submit + ID + exit code"
 
+# ---------- 1b. TC-018: solicitudes duplicadas (RF-27) ----------
+out=$("$SERVER" submit sleep 610)
+dup_id=$(echo "$out" | grep -o "id=[0-9]*" | head -1 | cut -d= -f2)
+[ -n "$dup_id" ] || fail "submit duplicado inicial falló: $out"
+
+out=$("$SERVER" submit sleep 610)
+echo "$out" | grep -q "id=$dup_id" || fail "duplicado activo no reutilizó ID: $out"
+echo "$out" | grep -q "duplicate=1" || fail "duplicado activo no marcó duplicate=1: $out"
+
+out=$("$SERVER" submit sleep 611)
+echo "$out" | grep -q "duplicate=1" && fail "args distintos tratados como duplicado: $out"
+other_id=$(echo "$out" | grep -o "id=[0-9]*" | head -1 | cut -d= -f2)
+[ -n "$other_id" ] || fail "submit con args distintos falló: $out"
+[ "$other_id" != "$dup_id" ] || fail "args distintos reutilizaron ID $dup_id"
+
+out=$("$SERVER" submit true dup-terminal)
+term_id=$(echo "$out" | grep -o "id=[0-9]*" | head -1 | cut -d= -f2)
+sleep 0.5
+out=$("$SERVER" status "$term_id")
+echo "$out" | grep -q "state=SUCCEEDED" || fail "job terminal $term_id no SUCCEEDED: $out"
+out=$("$SERVER" submit true dup-terminal)
+new_term_id=$(echo "$out" | grep -o "id=[0-9]*" | head -1 | cut -d= -f2)
+[ -n "$new_term_id" ] || fail "submit tras terminal falló: $out"
+[ "$new_term_id" != "$term_id" ] || fail "duplicado terminal reutilizó ID $term_id"
+ok "TC-018: duplicados activos reutilizan ID; terminal y args distintos crean uno nuevo"
+
+"$SERVER" cancel "$dup_id" >/dev/null 2>&1 || true
+"$SERVER" cancel "$other_id" >/dev/null 2>&1 || true
+sleep 1.5
+
 # ---------- 2. Cola FIFO con límite de workers ----------
 "$SERVER" submit sleep 601 >/dev/null
 "$SERVER" submit sleep 602 >/dev/null
