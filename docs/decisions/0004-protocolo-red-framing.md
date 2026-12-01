@@ -44,7 +44,9 @@ Formato real:
   `SHUTDOWN`.
 - Respuesta: bloque de texto que empieza por `OK` o `ERR`; el daemon
   cierra la conexión tras responder.
-- El daemon atiende una petición por conexión.
+- El daemon atiende una petición por conexión y cierra tras responder. Las
+  solicitudes secuenciales (RNF-24) se envían en conexiones sucesivas; no
+  se multiplexan varias peticiones en una misma conexión.
 - `ipc::recv_line` lee hasta `\n` (o hasta el límite de 64 KB) y soporta
   mensajes fragmentados en varias escrituras TCP.
 - Si la conexión se cierra antes de recibir `\n`, la solicitud parcial se

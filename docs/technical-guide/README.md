@@ -51,6 +51,8 @@ TC-021) y deja evidencia en `verif/results/<run-id>/`.
 - Verbo + argumentos separados por `\t`.
 - Verbo de respuesta: `OK` o `ERR`.
 - Tamaño máximo de línea: 64 KB.
+- Una petición por conexión: las solicitudes secuenciales (RNF-24) se
+  envían en conexiones sucesivas; no se multiplexan en una sola conexión.
 
 ## Solicitudes duplicadas (ADR-0006)
 

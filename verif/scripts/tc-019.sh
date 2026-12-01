@@ -75,6 +75,17 @@ out=$("$SERVER" submit echo despues)
 echo "$out" | grep -q "OK id=1" || fail "el daemon no atendió una petición posterior: $out"
 ok "daemon operativo tras la desconexión (nueva petición atendida)"
 
+# ---------- 4. Múltiples solicitudes secuenciales (conexiones sucesivas) ----------
+for i in 1 2 3; do
+    exec 3<>/dev/tcp/127.0.0.1/"$PORT" || fail "conexión secuencial $i falló"
+    printf 'v1\tPING\n' >&3
+    resp=$(timeout 3 cat <&3 || true)
+    exec 3<&-
+    echo "$resp" | grep -q "OK pong" \
+        || fail "solicitud secuencial $i no atendida: $resp"
+done
+ok "múltiples solicitudes secuenciales (3 conexiones) atendidas"
+
 "$SERVER" shutdown >/dev/null 2>&1
 
 echo
