@@ -99,9 +99,12 @@ int listen_tcp(const std::string& ip, int port) {
     struct sockaddr_in addr{};
     addr.sin_family = AF_INET;
     addr.sin_port = htons(port);
+    // Una bind_ip inválida debe hacer fallar el arranque; nunca caer en
+    // INADDR_ANY, que expondría el servicio en todas las interfaces.
     if (::inet_pton(AF_INET, ip.c_str(), &addr.sin_addr) <= 0) {
-        // Si la IP no es válida, bindear a cualquier interfaz
-        addr.sin_addr.s_addr = INADDR_ANY;
+        errno = EINVAL;
+        ::close(fd);
+        return -1;
     }
 
     if (::bind(fd, (struct sockaddr*)&addr, sizeof(addr)) < 0) {

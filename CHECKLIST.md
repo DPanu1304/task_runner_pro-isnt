@@ -312,7 +312,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 - [x] Imponer límite de clientes concurrentes y de descriptores abiertos.
 - [x] Rechazar mensajes malformados con error claro, operación, causa y acción sugerida.
 - [x] Registrar en bitácora los rechazos por límites, incluido `queue full`.
-- [ ] Validar `bind_ip` y fallar el arranque si es inválida, en lugar de usar `INADDR_ANY`.
+- [x] Validar `bind_ip` y fallar el arranque si es inválida, en lugar de usar `INADDR_ANY`.
 - [ ] Documentar explícitamente la limitación de `allowed_ips` a IPs exactas o implementar CIDR.
 - [ ] Añadir soporte CIDR si se quiere cumplir RNF-13 para subredes privadas.
 - [ ] Reescribir TC-011 para probar denegación real desde una IP no permitida.
