@@ -365,4 +365,4 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 - [x] Corregir la numeración de `docs/decisions/0006-solicitudes-duplicadas.md`.
 - [x] Añadir configuración de formateo automático.
 - [x] Evaluar análisis estático adicional.
-- [ ] Añadir workflow CI o documentar formalmente su ausencia.
+- [x] Añadir workflow CI o documentar formalmente su ausencia.

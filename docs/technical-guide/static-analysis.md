@@ -9,7 +9,8 @@ del compilador, sin sustituir el gate existente
 - El build ya falla ante warnings con `-Werror`.
 - Existe `.clang-format` para formateo, pero no se ejecuta automáticamente en
   el build.
-- No hay `compile_commands.json` ni workflow CI.
+- No hay `compile_commands.json`. La CI (`.github/workflows/ci.yml`) ejecuta
+  build y pruebas, pero no analizadores adicionales.
 
 ## Herramientas evaluadas
 
@@ -60,9 +61,9 @@ adicional en `make test` porque:
    `-Werror`.
 3. Añadir dependencias nuevas rompería el clon limpio sin herramientas extra.
 
-Recomendación para el futuro: ejecutar `cppcheck --enable=warning,style` y
-`clang-tidy` en CI cuando estén disponibles, y una pasada de sanitizers sobre
-la suite de aceptación. Cualquier hallazgo deberá documentarse como incidente
+Recomendación para el futuro: añadir `cppcheck --enable=warning,style`,
+`clang-tidy` y una pasada de sanitizers a la CI cuando las herramientas estén
+disponibles en el runner. Cualquier hallazgo deberá documentarse como incidente
 o cambio con su prueba asociada.
 
 ## Trazabilidad

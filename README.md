@@ -122,6 +122,8 @@ evidencia en `verif/results/<run-id>/`. Las pruebas son destructivas: usan
 puertos aleatorios, `config.json`, `data-test-*` y matan daemons `server`.
 Ejecútalas en serie, no junto a un daemon que te importe.
 
+CI: `.github/workflows/ci.yml` compila y ejecuta la suite en GitHub Actions.
+
 ## Estructura del repositorio
 
 - `src/` — Código fuente C++17.
