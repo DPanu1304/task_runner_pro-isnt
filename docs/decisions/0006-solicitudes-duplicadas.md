@@ -1,4 +1,4 @@
-# ADR-0002: Tratamiento de Solicitudes Duplicadas
+# ADR-0006: Tratamiento de Solicitudes Duplicadas
 
 ## Estado
 Aceptada
