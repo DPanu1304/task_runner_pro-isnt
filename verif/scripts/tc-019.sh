@@ -86,6 +86,20 @@ for i in 1 2 3; do
 done
 ok "múltiples solicitudes secuenciales (3 conexiones) atendidas"
 
+# ---------- 5. Desconexión tras enviar una solicitud completa ----------
+# La petición íntegra ya está en el socket: debe procesarse aunque el cliente
+# cierre sin leer la respuesta.
+exec 3<>/dev/tcp/127.0.0.1/"$PORT" || fail "no se pudo conectar para desconexión completa"
+printf 'v1\tSUBMIT\techo\tdesconectado\n' >&3
+exec 3<&-
+sleep 0.5
+out=$("$SERVER" list)
+echo "$out" | grep -q "id=2" || fail "la solicitud completa no se procesó: $out"
+out=$("$SERVER" status 2)
+echo "$out" | grep -q "state=SUCCEEDED" \
+    || fail "la solicitud completa no terminó correctamente: $out"
+ok "desconexión tras solicitud completa: se procesa y termina"
+
 "$SERVER" shutdown >/dev/null 2>&1
 
 echo

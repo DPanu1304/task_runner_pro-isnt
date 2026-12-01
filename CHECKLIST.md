@@ -346,7 +346,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 - [x] Añadir `TC-014`: construcción desde clon limpio.
 - [x] Añadir `TC-015`: usabilidad documental.
 - [x] Añadir `TC-017`: cancelaciones concurrentes.
-- [ ] Añadir `TC-019`: desconexión durante solicitud.
+- [x] Añadir `TC-019`: desconexión durante solicitud.
 - [ ] Añadir `TC-022`: interrupción durante persistencia.
 - [ ] Añadir `TC-024`: liberación de recursos bajo carga.
 - [ ] Completar los documentos de caso que faltan en `verif/test-cases/`.
