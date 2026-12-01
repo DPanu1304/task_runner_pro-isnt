@@ -136,10 +136,14 @@ std::string handle_request(JobRegistry& reg,
     if (verb == "SUBMIT") {
         if (parts.size() < 2 || parts[1].empty())
             return "ERR submit: missing command; action: send SUBMIT <command> [args...]\n";
-        if (parts[1].size() > kMaxCommandLen)
+        if (parts[1].size() > kMaxCommandLen) {
+            logger::warn(-1, "rejected SUBMIT: command exceeds 1024 bytes");
             return "ERR submit: command exceeds 1024 bytes; action: shorten the command\n";
-        if (parts.size() - 2 > kMaxArgs)
+        }
+        if (parts.size() - 2 > kMaxArgs) {
+            logger::warn(-1, "rejected SUBMIT: more than 256 arguments");
             return "ERR submit: more than 256 arguments; action: reduce the argument count\n";
+        }
 
         // ADR-0006: idempotencia temporal. Si ya hay un trabajo activo con el
         // mismo comando y argumentos, devolver su ID en lugar de crear otro.
@@ -156,6 +160,10 @@ std::string handle_request(JobRegistry& reg,
         const bool queue_ok  = reg.queue_has_space();
 
         if (!can_spawn && !queue_ok) {
+            logger::warn(-1, "rejected SUBMIT: queue full (max_queue_size=" +
+                             std::to_string(reg.max_queue_size()) +
+                             ", running=" + std::to_string(reg.count_running()) +
+                             ", queued=" + std::to_string(reg.count_queued()) + ")");
             std::ostringstream o;
             o << "ERR queue full (max_queue_size=" << reg.max_queue_size()
               << ", running=" << reg.count_running()
@@ -397,6 +405,7 @@ int run_daemon() {
         bool too_long = false;
         std::string req = ipc::recv_line(cfd, ipc::kMaxLineBytes, &too_long);
         if (too_long) {
+            logger::warn(-1, "rejected request: line exceeds 65536 bytes");
             ipc::send_all(cfd,
                 "ERR request: line exceeds 65536 bytes; action: send a shorter request\n");
             ::close(cfd);

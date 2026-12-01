@@ -311,7 +311,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 - [x] Imponer límite máximo de comando y de número de argumentos en el daemon.
 - [x] Imponer límite de clientes concurrentes y de descriptores abiertos.
 - [x] Rechazar mensajes malformados con error claro, operación, causa y acción sugerida.
-- [ ] Registrar en bitácora los rechazos por límites, incluido `queue full`.
+- [x] Registrar en bitácora los rechazos por límites, incluido `queue full`.
 - [ ] Validar `bind_ip` y fallar el arranque si es inválida, en lugar de usar `INADDR_ANY`.
 - [ ] Documentar explícitamente la limitación de `allowed_ips` a IPs exactas o implementar CIDR.
 - [ ] Añadir soporte CIDR si se quiere cumplir RNF-13 para subredes privadas.
