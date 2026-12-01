@@ -3,6 +3,7 @@
 #include <cerrno>
 #include <climits>
 #include <csignal>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -114,6 +115,36 @@ bool parse_job_id(const std::string& s, int& id) {
     if (v <= 0 || v > INT_MAX) return false;
     id = static_cast<int>(v);
     return true;
+}
+
+bool parse_ipv4(const std::string& s, struct in_addr& out) {
+    return ::inet_pton(AF_INET, s.c_str(), &out) == 1;
+}
+
+// Una entrada de allowed_ips puede ser una IPv4 exacta o una red CIDR
+// (por ejemplo 192.168.1.0/24). Devuelve false si la entrada es inválida.
+bool ip_matches(const std::string& client_ip, const std::string& entry) {
+    const auto slash = entry.find('/');
+    if (slash == std::string::npos) return entry == client_ip;
+
+    const std::string net_str    = entry.substr(0, slash);
+    const std::string prefix_str = entry.substr(slash + 1);
+    if (prefix_str.empty()) return false;
+
+    errno = 0;
+    char* end = nullptr;
+    const long prefix = std::strtol(prefix_str.c_str(), &end, 10);
+    if (errno != 0 || end == prefix_str.c_str() || *end != '\0' ||
+        prefix < 0 || prefix > 32) return false;
+
+    struct in_addr net{};
+    struct in_addr client{};
+    if (!parse_ipv4(net_str, net) || !parse_ipv4(client_ip, client)) return false;
+
+    const std::uint32_t mask = prefix == 0
+        ? 0u
+        : (0xFFFFFFFFu << (32 - static_cast<unsigned>(prefix)));
+    return (::ntohl(net.s_addr) & mask) == (::ntohl(client.s_addr) & mask);
 }
 
 std::string handle_request(JobRegistry& reg,
@@ -391,8 +422,7 @@ int run_daemon() {
         
         bool allowed = cfg.allowed_ips.empty(); // si está vacío, permite todo (para tests)
         for (const auto& allowed_ip : cfg.allowed_ips) {
-            if (allowed_ip == ip_str) { allowed = true; break; }
-            // Aquí podríamos implementar CIDR (/24) en el futuro
+            if (ip_matches(ip_str, allowed_ip)) { allowed = true; break; }
         }
         
         if (!allowed) {

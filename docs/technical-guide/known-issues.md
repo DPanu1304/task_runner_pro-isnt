@@ -20,13 +20,6 @@ Documento de defectos y limitaciones conocidas del producto.
 - **Mitigación:** Documentado en ADR-0003. Si se escalara, se migraría a SQLite.
 - **Estado:** Aceptado para el alcance actual.
 
-### L-003: Whitelist no soporta CIDR (/24)
-- **Síntoma:** `allowed_ips` requiere IPs exactas; no acepta rangos como
-  `192.168.1.0/24`.
-- **Impacto:** Para permitir una subred hay que listar cada IP.
-- **Mitigación:** Añadir manualmente cada IP a la lista.
-- **Estado:** Mejora para una versión futura.
-
 ### L-004: Comandos con tabulaciones en argumentos
 - **Síntoma:** El protocolo de petición usa `\t` como separador.
 - **Impacto:** Un argumento con `\t` rompe el parseo.
@@ -67,4 +60,13 @@ Documento de defectos y limitaciones conocidas del producto.
 - **Solución:** Adaptar los tests a `JOBRUNNER_HOST`/`JOBRUNNER_PORT`
   y usar puertos aleatorios.
 - **Evidencia:** Commit `fix(hito-3): adapta tests del Hito 2 a TCP`.
+- **Estado:** ✅ Resuelto en v1.0.0.
+
+### D-004: Whitelist sin soporte CIDR (resuelto)
+- **Versión afectada:** v1.0.0
+- **Síntoma:** `allowed_ips` solo aceptaba IPs exactas; una entrada como
+  `192.168.1.0/24` no autorizaba la subred.
+- **Causa:** La comprobación comparaba cadenas por igualdad.
+- **Solución:** `ip_matches()` interpreta entradas `a.b.c.d/prefix` y compara
+  la dirección del cliente aplicando la máscara de red.
 - **Estado:** ✅ Resuelto en v1.0.0.
