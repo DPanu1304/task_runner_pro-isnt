@@ -1,6 +1,7 @@
 #include "persistence.h"
 
 #include <cerrno>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -31,7 +32,7 @@ std::string extract_quoted(const std::string& line) {
     return line.substr(third + 1, fourth - third - 1);
 }
 
-int extract_int(const std::string& line, const std::string& key) {
+std::int64_t extract_int64(const std::string& line, const std::string& key) {
     auto pos = line.find("\"" + key + "\"");
     if (pos == std::string::npos) return -1;
     auto colon = line.find(':', pos);
@@ -41,13 +42,64 @@ int extract_int(const std::string& line, const std::string& key) {
     while (i < rest.size() && (rest[i] == ' ' || rest[i] == '\t')) ++i;
     bool neg = false;
     if (i < rest.size() && rest[i] == '-') { neg = true; ++i; }
-    int val = 0;
+    std::int64_t val = 0;
     bool has_digit = false;
     while (i < rest.size() && rest[i] >= '0' && rest[i] <= '9') {
         val = val * 10 + (rest[i] - '0'); ++i; has_digit = true;
     }
     if (!has_digit) return -1;
     return neg ? -val : val;
+}
+
+int extract_int(const std::string& line, const std::string& key) {
+    return static_cast<int>(extract_int64(line, key));
+}
+
+std::string trim(const std::string& s) {
+    const auto begin = s.find_first_not_of(" \t\r\n");
+    if (begin == std::string::npos) return "";
+    const auto end = s.find_last_not_of(" \t\r\n");
+    return s.substr(begin, end - begin + 1);
+}
+
+std::vector<std::string> extract_string_array(const std::string& line) {
+    std::vector<std::string> out;
+    const auto open = line.find('[');
+    if (open == std::string::npos) return out;
+
+    std::string value;
+    bool in_string = false;
+    bool escape = false;
+    for (std::size_t i = open + 1; i < line.size(); ++i) {
+        const char c = line[i];
+        if (in_string) {
+            if (escape) {
+                switch (c) {
+                    case 'n':  value.push_back('\n'); break;
+                    case 'r':  value.push_back('\r'); break;
+                    case 't':  value.push_back('\t'); break;
+                    case '"':  value.push_back('"'); break;
+                    case '\\': value.push_back('\\'); break;
+                    default:   value.push_back(c); break;
+                }
+                escape = false;
+            } else if (c == '\\') {
+                escape = true;
+            } else if (c == '"') {
+                out.push_back(value);
+                value.clear();
+                in_string = false;
+            } else {
+                value.push_back(c);
+            }
+        } else if (c == ']') {
+            break;
+        } else if (c == '"') {
+            value.clear();
+            in_string = true;
+        }
+    }
+    return out;
 }
 
 std::string extract_state(const std::string& line) {
@@ -111,10 +163,20 @@ bool save_state(const JobRegistry& reg, const std::string& data_dir) {
         buf += "  {\n";
         buf += "    \"id\": "         + std::to_string(j.id) + ",\n";
         buf += "    \"command\": \""  + json_escape(j.command) + "\",\n";
+        buf += "    \"args\": [";
+        for (std::size_t i = 0; i < j.args.size(); ++i) {
+            if (i > 0) buf += ", ";
+            buf += "\"" + json_escape(j.args[i]) + "\"";
+        }
+        buf += "],\n";
         buf += "    \"state\": \""    + std::string(job_state_to_string(j.state)) + "\",\n";
-        buf += "    \"exit_code\": "  + std::to_string(j.exit_code) + ",\n";
-        buf += "    \"term_signal\": "+ std::to_string(j.term_signal) + ",\n";
-        buf += "    \"note\": \""     + json_escape(j.note) + "\"\n";
+        buf += "    \"received_at_ns\": " + std::to_string(j.received_at_ns) + ",\n";
+        buf += "    \"started_at_ns\": "  + std::to_string(j.started_at_ns) + ",\n";
+        buf += "    \"finished_at_ns\": " + std::to_string(j.finished_at_ns) + ",\n";
+        buf += "    \"pid\": "           + std::to_string(j.pid) + ",\n";
+        buf += "    \"exit_code\": "     + std::to_string(j.exit_code) + ",\n";
+        buf += "    \"term_signal\": "   + std::to_string(j.term_signal) + ",\n";
+        buf += "    \"note\": \""        + json_escape(j.note) + "\"\n";
         buf += "  }";
     }
     buf += "\n]\n";
@@ -165,12 +227,13 @@ bool load_state(JobRegistry& reg, const std::string& data_dir) {
     bool had_job = false;
 
     while (std::getline(f, line)) {
-        if (line.find('{') != std::string::npos) {
+        const std::string trimmed = trim(line);
+        if (trimmed == "{") {
             current = Job{};
             in_job = true;
             continue;
         }
-        if (line.find('}') != std::string::npos) {
+        if (trimmed == "}") {
             if (in_job && current.id > 0) {
                 reg.add(current);
                 had_job = true;
@@ -187,8 +250,18 @@ bool load_state(JobRegistry& reg, const std::string& data_dir) {
             current.id = extract_int(line, "id");
         } else if (line.find("\"command\"") != std::string::npos) {
             current.command = extract_quoted(line);
+        } else if (line.find("\"args\"") != std::string::npos) {
+            current.args = extract_string_array(line);
         } else if (line.find("\"state\"") != std::string::npos) {
             current.state = parse_state(extract_state(line));
+        } else if (line.find("\"received_at_ns\"") != std::string::npos) {
+            current.received_at_ns = extract_int64(line, "received_at_ns");
+        } else if (line.find("\"started_at_ns\"") != std::string::npos) {
+            current.started_at_ns = extract_int64(line, "started_at_ns");
+        } else if (line.find("\"finished_at_ns\"") != std::string::npos) {
+            current.finished_at_ns = extract_int64(line, "finished_at_ns");
+        } else if (line.find("\"pid\"") != std::string::npos) {
+            current.pid = extract_int(line, "pid");
         } else if (line.find("\"exit_code\"") != std::string::npos) {
             current.exit_code = extract_int(line, "exit_code");
         } else if (line.find("\"term_signal\"") != std::string::npos) {

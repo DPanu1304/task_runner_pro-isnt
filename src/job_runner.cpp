@@ -23,6 +23,12 @@ std::int64_t now_ms() {
                steady_clock::now().time_since_epoch()).count();
 }
 
+std::int64_t now_ns() {
+    using namespace std::chrono;
+    return duration_cast<nanoseconds>(
+               steady_clock::now().time_since_epoch()).count();
+}
+
 bool make_tmpfile(std::string& path_out) {
     char tmpl[] = "/tmp/jobrunner-XXXXXX";
     const int fd = ::mkstemp(tmpl);
@@ -114,6 +120,7 @@ int reap_finished(JobRegistry& reg) {
         for (Job* j : reg.all()) if (j->pid == pid) { job = j; break; }
         if (!job) continue;
 
+        job->finished_at_ns = now_ns();
         if (WIFEXITED(status)) {
             job->exit_code = WEXITSTATUS(status);
             job->state = (job->exit_code == 0) ? JobState::SUCCEEDED
