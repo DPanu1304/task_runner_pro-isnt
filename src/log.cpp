@@ -68,8 +68,10 @@ void init(const std::string& log_file) {
     if (log_file.empty()) return;   // salida a stderr
     g_file = std::fopen(log_file.c_str(), "a");
     if (!g_file) {
-        std::fprintf(stderr, "[logger] no se pudo abrir %s: %s\n",
-                     log_file.c_str(), std::strerror(errno));
+        std::fprintf(stderr,
+            "[logger] open: no se pudo abrir %s: %s; "
+            "action: revisa la ruta y permisos de log_file\n",
+            log_file.c_str(), std::strerror(errno));
     }
 }
 

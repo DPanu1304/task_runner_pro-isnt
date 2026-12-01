@@ -28,8 +28,10 @@ int one_shot(const std::string& request) {
 
     const int fd = ipc::connect_tcp(host, port);
     if (fd < 0) {
-        std::cerr << "error: no se pudo conectar al daemon en "
-                  << host << ":" << port << "\n";
+        std::cerr << "error: connect: no se pudo conectar al daemon en "
+                  << host << ":" << port << "\n"
+                  << "action: inicia el daemon y revisa JOBRUNNER_HOST/"
+                     "JOBRUNNER_PORT\n";
         return 3;
     }
     const std::string framed =
@@ -45,7 +47,11 @@ int one_shot(const std::string& request) {
 } // namespace
 
 int client_submit(int argc, char** argv) {
-    if (argc < 3) { std::cerr << "uso: server submit <cmd> [args...]\n"; return 2; }
+    if (argc < 3) {
+        std::cerr << "error: submit: missing command; action: server submit "
+                     "<cmd> [args...]\n";
+        return 2;
+    }
     std::string req = "SUBMIT\t" + std::string(argv[2]);
     for (int i = 3; i < argc; ++i) req += "\t" + std::string(argv[i]);
     req += "\n";
@@ -53,7 +59,10 @@ int client_submit(int argc, char** argv) {
 }
 
 int client_status(int argc, char** argv) {
-    if (argc < 3) { std::cerr << "uso: server status <id>\n"; return 2; }
+    if (argc < 3) {
+        std::cerr << "error: status: missing job id; action: server status <id>\n";
+        return 2;
+    }
     return one_shot("STATUS\t" + std::string(argv[2]) + "\n");
 }
 
@@ -65,7 +74,10 @@ int client_list(int argc, char** argv) {
 }
 
 int client_cancel(int argc, char** argv) {
-    if (argc < 3) { std::cerr << "uso: server cancel <id>\n"; return 2; }
+    if (argc < 3) {
+        std::cerr << "error: cancel: missing job id; action: server cancel <id>\n";
+        return 2;
+    }
     return one_shot("CANCEL\t" + std::string(argv[2]) + "\n");
 }
 

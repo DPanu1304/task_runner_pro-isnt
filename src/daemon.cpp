@@ -398,8 +398,10 @@ int run_daemon() {
 
     const int listen_fd = ipc::listen_tcp(cfg.bind_ip, cfg.port);
     if (listen_fd < 0) {
-        std::fprintf(stderr, "[daemon] no se pudo escuchar en %s:%d: %s\n",
-                     cfg.bind_ip.c_str(), cfg.port, std::strerror(errno));
+        std::fprintf(stderr,
+            "[daemon] listen: no se pudo escuchar en %s:%d: %s; "
+            "action: revisa bind_ip/port y que el puerto esté libre\n",
+            cfg.bind_ip.c_str(), cfg.port, std::strerror(errno));
         return 2;
     }
     std::signal(SIGINT,  on_signal);
@@ -469,8 +471,13 @@ int run_daemon() {
         }
         
         if (!allowed) {
+            // Consumir la petición antes de cerrar para que el cliente pueda
+            // recibir el error sin un RST por datos pendientes.
+            (void)ipc::recv_line(cfd);
             std::fprintf(stderr, "[daemon] ACCESO DENEGADO desde %s\n", ip_str.c_str());
             logger::warn(-1, "acceso denegado desde " + ip_str);
+            ipc::send_all(cfd, "ERR access denied from " + ip_str +
+                               "; action: add this IP to allowed_ips\n");
             ::close(cfd);
             continue;
         }
