@@ -97,8 +97,9 @@ Niveles: INFO, WARN, ERROR. Se abre en modo append.
 ## Watchdog (Timeout automático)
 
 Si un trabajo excede `max_timeout_sec` (default 300s), el daemon lo
-cancela automáticamente y lo marca como `FAILED` con nota
-`timeout exceeded`. Desactivado con `max_timeout_sec: 0`.
+cancela automáticamente (SIGTERM y escalamiento a SIGKILL) y lo marca
+como `CANCELED` con nota `timeout exceeded`. Desactivado con
+`max_timeout_sec: 0`.
 
 ## Variables de entorno
 

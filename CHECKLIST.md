@@ -333,7 +333,7 @@ Sí registra submit, cancelación, timeout, acceso denegado y shutdown. RF-14/RN
 - [x] Registrar rechazos por límites y desconexiones.
 - [x] Ampliar `HEALTH` con errores recientes y conteos por estado (RF-24).
 - [x] Mejorar mensajes de error con operación, causa y acción sugerida (RNF-21).
-- [ ] Añadir prueba del watchdog `max_timeout_sec` y su nota `timeout exceeded`.
+- [x] Añadir prueba del watchdog `max_timeout_sec` y su nota `timeout exceeded`.
 
 ### Prioridad P6 — Verificación faltante
 
