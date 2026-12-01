@@ -433,11 +433,22 @@ int run_daemon() {
         }
 
         bool too_long = false;
-        std::string req = ipc::recv_line(cfd, ipc::kMaxLineBytes, &too_long);
+        bool complete = false;
+        std::string req = ipc::recv_line(cfd, ipc::kMaxLineBytes,
+                                         &too_long, &complete);
         if (too_long) {
             logger::warn(-1, "rejected request: line exceeds 65536 bytes");
             ipc::send_all(cfd,
                 "ERR request: line exceeds 65536 bytes; action: send a shorter request\n");
+            ::close(cfd);
+            continue;
+        }
+        if (!complete) {
+            // El cliente se desconectó antes del '\n': la petición parcial
+            // se descarta y no debe tener efecto alguno.
+            logger::warn(-1, "rejected request: incomplete message (no newline)");
+            ipc::send_all(cfd,
+                "ERR request: incomplete message; action: terminate requests with newline\n");
             ::close(cfd);
             continue;
         }

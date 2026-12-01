@@ -62,15 +62,20 @@ std::string recv_all(int fd) {
     return out;
 }
 
-std::string recv_line(int fd, std::size_t max_bytes, bool* too_long) {
+std::string recv_line(int fd, std::size_t max_bytes, bool* too_long,
+                      bool* complete) {
     std::string out;
     if (too_long) *too_long = false;
+    if (complete) *complete = false;
     char c;
     for (;;) {
         const ssize_t n = ::read(fd, &c, 1);
         if (n == 1) {
             out.push_back(c);
-            if (c == '\n') break;
+            if (c == '\n') {
+                if (complete) *complete = true;
+                break;
+            }
             if (out.size() >= max_bytes) {
                 if (too_long) *too_long = true;
                 break;
