@@ -20,6 +20,39 @@ bool ensure_dir(const std::string& data_dir) {
     return false;
 }
 
+std::string extract_json_string(const std::string& line, const std::string& key) {
+    const auto key_pos = line.find("\"" + key + "\"");
+    if (key_pos == std::string::npos) return "";
+    const auto colon = line.find(':', key_pos + key.size() + 2);
+    if (colon == std::string::npos) return "";
+    const auto open = line.find('"', colon + 1);
+    if (open == std::string::npos) return "";
+
+    std::string out;
+    bool escape = false;
+    for (std::size_t i = open + 1; i < line.size(); ++i) {
+        const char c = line[i];
+        if (escape) {
+            switch (c) {
+                case 'n':  out.push_back('\n'); break;
+                case 'r':  out.push_back('\r'); break;
+                case 't':  out.push_back('\t'); break;
+                case '"':  out.push_back('"'); break;
+                case '\\': out.push_back('\\'); break;
+                default:   out.push_back(c); break;
+            }
+            escape = false;
+        } else if (c == '\\') {
+            escape = true;
+        } else if (c == '"') {
+            break;
+        } else {
+            out.push_back(c);
+        }
+    }
+    return out;
+}
+
 std::string extract_quoted(const std::string& line) {
     auto first = line.find('"');
     if (first == std::string::npos) return "";
@@ -176,6 +209,8 @@ bool save_state(const JobRegistry& reg, const std::string& data_dir) {
         buf += "    \"pid\": "           + std::to_string(j.pid) + ",\n";
         buf += "    \"exit_code\": "     + std::to_string(j.exit_code) + ",\n";
         buf += "    \"term_signal\": "   + std::to_string(j.term_signal) + ",\n";
+        buf += "    \"stdout\": \""      + json_escape(j.stdout_data) + "\",\n";
+        buf += "    \"stderr\": \""      + json_escape(j.stderr_data) + "\",\n";
         buf += "    \"note\": \""        + json_escape(j.note) + "\"\n";
         buf += "  }";
     }
@@ -266,6 +301,10 @@ bool load_state(JobRegistry& reg, const std::string& data_dir) {
             current.exit_code = extract_int(line, "exit_code");
         } else if (line.find("\"term_signal\"") != std::string::npos) {
             current.term_signal = extract_int(line, "term_signal");
+        } else if (line.find("\"stdout\"") != std::string::npos) {
+            current.stdout_data = extract_json_string(line, "stdout");
+        } else if (line.find("\"stderr\"") != std::string::npos) {
+            current.stderr_data = extract_json_string(line, "stderr");
         } else if (line.find("\"note\"") != std::string::npos) {
             current.note = extract_quoted(line);
         }
