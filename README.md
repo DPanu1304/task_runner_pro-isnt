@@ -136,6 +136,7 @@ Ejecútalas en serie, no junto a un daemon que te importe.
 - `docs/technical-guide/known-issues.md` — limitaciones conocidas.
 - `docs/technical-guide/threat-model.md` — modelo de amenazas y mínimo
   privilegio.
+- `docs/technical-guide/static-analysis.md` — evaluación de análisis estático.
 - `docs/user-guide/README.md` — uso paso a paso.
 - `docs/decisions/` — ADRs.
 - `verif/verification-plan/traceability-matrix.md` — trazabilidad RF/RNF.

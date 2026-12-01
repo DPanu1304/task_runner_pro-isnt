@@ -113,6 +113,11 @@ como `CANCELED` con nota `timeout exceeded`. Desactivado con
 Modelo de amenazas, supuestos de confianza y mínimo privilegio:
 `docs/technical-guide/threat-model.md`.
 
+## Análisis estático
+
+Evaluación de herramientas adicionales y decisión de gate:
+`docs/technical-guide/static-analysis.md`.
+
 ## Ver Known Issues
 
 Ver `docs/technical-guide/known-issues.md`.
