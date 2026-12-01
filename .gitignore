@@ -2,32 +2,36 @@
 build/
 *.o
 *.out
-*.log
+*.d
+src/server
 
 # Editor / IDE
 .vscode/
 *.swp
+*~
 
 # OS
 .DS_Store
 
-# Binarios del proyecto
-src/server
-src/*.o
-src/*.d
-build/
-bin/
+# Python (residuos de tooling)
+__pycache__/
+*.pyc
 
-# Evidencia generada por pruebas (solo se versiona con run-id explícito)
+# Runtime generado
+config.json
+data/
+jobrunner.log
+*.log
+
+# Evidencia de pruebas: solo se versionan run-ids explícitos.
+# Para versionar un run concreto:  git add -f verif/results/<run-id>/
 verif/results/*
 !verif/results/.gitkeep
 !verif/results/README.md
 
-# Python (aunque lo eliminemos, evitar residuos)
-__pycache__/
-*.pyc
+# NUNCA ignorar ejemplos versionados
+!config/config.example.json
 
-# Archivos generados en runtime
-config.json
-config.example.json
-data/
+# Documentos locales de requerimientos y checklist de trabajo
+/requerimientos/
+/CHECKLIST.md

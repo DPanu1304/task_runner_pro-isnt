@@ -10,6 +10,7 @@ void JobRegistry::set_limits(int max_workers, int max_queue_size) {
 int JobRegistry::next_id() { return ++next_id_; }
 
 void JobRegistry::add(Job job) {
+    if (job.id > next_id_) next_id_ = job.id;
     jobs_[job.id] = std::move(job);
 }
 
