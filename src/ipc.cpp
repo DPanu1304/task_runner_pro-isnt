@@ -25,7 +25,7 @@ int listen_unix(const std::string& path) {
     addr.sun_family = AF_UNIX;
     std::strncpy(addr.sun_path, path.c_str(), sizeof(addr.sun_path) - 1);
     if (::bind(fd, (struct sockaddr*)&addr, sizeof(addr)) < 0) { ::close(fd); return -1; }
-    if (::listen(fd, 16) < 0) { ::close(fd); return -1; }
+    if (::listen(fd, kMaxConcurrentClients) < 0) { ::close(fd); return -1; }
     return fd;
 }
 
@@ -108,7 +108,7 @@ int listen_tcp(const std::string& ip, int port) {
         ::close(fd);
         return -1;
     }
-    if (::listen(fd, 16) < 0) {
+    if (::listen(fd, kMaxConcurrentClients) < 0) {
         ::close(fd);
         return -1;
     }

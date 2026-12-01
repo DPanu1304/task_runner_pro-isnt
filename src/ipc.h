@@ -5,6 +5,8 @@
 namespace ipc {
 // Tamaño máximo de una línea de petición de red, incluido el '\n' final.
 constexpr std::size_t kMaxLineBytes = 64 * 1024;
+// Máximo de clientes pendientes en la cola del listener (backpressure).
+constexpr int kMaxConcurrentClients = 64;
 
 int listen_unix(const std::string& path);
 int connect_unix(const std::string& path);

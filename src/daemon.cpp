@@ -13,6 +13,7 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
+#include <sys/resource.h>
 #include <sys/socket.h>
 #include <unistd.h>
 #include <arpa/inet.h>
@@ -29,6 +30,26 @@ namespace {
 
 volatile std::sig_atomic_t g_stop = 0;
 void on_signal(int) { g_stop = 1; }
+
+// Presupuesto de descriptores del daemon; evita agotar la tabla del proceso.
+constexpr rlim_t kMaxOpenFds = 256;
+
+void apply_descriptor_limit() {
+    struct rlimit rl{};
+    if (::getrlimit(RLIMIT_NOFILE, &rl) != 0) return;
+    rlim_t target = kMaxOpenFds;
+    if (rl.rlim_max != RLIM_INFINITY && rl.rlim_max < target) target = rl.rlim_max;
+    if (rl.rlim_cur <= target) return;
+    rl.rlim_cur = target;
+    if (::setrlimit(RLIMIT_NOFILE, &rl) != 0) {
+        std::fprintf(stderr, "[daemon] setrlimit(NOFILE) fallo: %s\n",
+                     std::strerror(errno));
+        return;
+    }
+    std::fprintf(stderr, "[daemon] limite de descriptores: %lu\n",
+                 static_cast<unsigned long>(target));
+    logger::info(-1, "descriptor limit applied: " + std::to_string(target));
+}
 
 std::int64_t now_ns() {
     struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
@@ -250,6 +271,7 @@ void check_timeouts(JobRegistry& reg, int max_timeout_sec,
 int run_daemon() {
     const Config cfg = load_config("config.json");
     logger::init(cfg.log_file);
+    apply_descriptor_limit();
     logger::info(-1, "daemon starting");
     std::fprintf(stderr,
         "[daemon] config: max_workers=%d, max_queue_size=%d, "
@@ -305,7 +327,18 @@ int run_daemon() {
         struct sockaddr_in client_addr{};
         socklen_t client_len = sizeof(client_addr);
         const int cfd = ::accept(listen_fd, (struct sockaddr*)&client_addr, &client_len);
-        if (cfd < 0) { if (errno == EINTR) continue; break; }
+        if (cfd < 0) {
+            if (errno == EINTR) continue;
+            if (errno == EMFILE || errno == ENFILE) {
+                std::fprintf(stderr,
+                    "[daemon] accept: limite de descriptores alcanzado: %s\n",
+                    std::strerror(errno));
+                logger::warn(-1, "accept failed: descriptor limit reached");
+                ::usleep(100 * 1000);  // backpressure antes de reintentar
+                continue;
+            }
+            break;
+        }
         ::fcntl(cfd, F_SETFD, FD_CLOEXEC);
 
         // --- Whitelist (RF-20) ---
