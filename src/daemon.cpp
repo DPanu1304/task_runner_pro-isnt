@@ -1,6 +1,7 @@
 #include "daemon.h"
 
 #include <cerrno>
+#include <climits>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
@@ -104,6 +105,17 @@ bool try_spawn(JobRegistry& reg, Job& job) {
     return true;
 }
 
+bool parse_job_id(const std::string& s, int& id) {
+    if (s.empty()) return false;
+    errno = 0;
+    char* end = nullptr;
+    const long v = std::strtol(s.c_str(), &end, 10);
+    if (errno != 0 || end == s.c_str() || *end != '\0') return false;
+    if (v <= 0 || v > INT_MAX) return false;
+    id = static_cast<int>(v);
+    return true;
+}
+
 std::string handle_request(JobRegistry& reg,
                            std::string line,
                            bool& shutdown_flag,
@@ -111,19 +123,23 @@ std::string handle_request(JobRegistry& reg,
     while (!line.empty() && (line.back() == '\n' || line.back() == '\r'))
         line.pop_back();
 
+    if (line.empty())
+        return "ERR request: empty message; action: send VERB[\\targs...]\n";
+
     const auto parts = split_tabs(line);
-    if (parts.empty()) return "ERR empty\n";
     const std::string& verb = parts[0];
+    if (verb.empty())
+        return "ERR request: missing operation; action: send VERB[\\targs...]\n";
 
     if (verb == "PING") return "OK pong\n";
 
     if (verb == "SUBMIT") {
         if (parts.size() < 2 || parts[1].empty())
-            return "ERR submit requires a command\n";
+            return "ERR submit: missing command; action: send SUBMIT <command> [args...]\n";
         if (parts[1].size() > kMaxCommandLen)
-            return "ERR command too long (max 1024 bytes)\n";
+            return "ERR submit: command exceeds 1024 bytes; action: shorten the command\n";
         if (parts.size() - 2 > kMaxArgs)
-            return "ERR too many arguments (max 256)\n";
+            return "ERR submit: more than 256 arguments; action: reduce the argument count\n";
 
         // ADR-0006: idempotencia temporal. Si ya hay un trabajo activo con el
         // mismo comando y argumentos, devolver su ID en lugar de crear otro.
@@ -143,7 +159,8 @@ std::string handle_request(JobRegistry& reg,
             std::ostringstream o;
             o << "ERR queue full (max_queue_size=" << reg.max_queue_size()
               << ", running=" << reg.count_running()
-              << ", queued="  << reg.count_queued() << ")\n";
+              << ", queued="  << reg.count_queued()
+              << "); action: retry later or increase max_queue_size\n";
             return o.str();
         }
 
@@ -176,11 +193,17 @@ std::string handle_request(JobRegistry& reg,
     }
 
     if (verb == "STATUS") {
-        if (parts.size() < 2) return "ERR status requires id\n";
-        int id = std::atoi(parts[1].c_str());
+        if (parts.size() < 2 || parts[1].empty())
+            return "ERR status: missing job id; action: send STATUS <id>\n";
+        int id = 0;
+        if (!parse_job_id(parts[1], id))
+            return "ERR status: invalid job id '" + parts[1] +
+                   "'; action: use a positive numeric id\n";
         job_runner::reap_finished(reg);
         Job* j = reg.find(id);
-        if (!j) return "ERR job not found\n";
+        if (!j)
+            return "ERR status: job " + std::to_string(id) +
+                   " not found; action: check the id with LIST\n";
         std::ostringstream o;
         o << "OK\n" << state_line(*j) << "\n";
         if (!j->stdout_data.empty()) o << "--stdout--\n" << j->stdout_data;
@@ -199,7 +222,9 @@ std::string handle_request(JobRegistry& reg,
             else if (f == "SUCCEEDED") s = JobState::SUCCEEDED;
             else if (f == "FAILED")    s = JobState::FAILED;
             else if (f == "CANCELED")  s = JobState::CANCELED;
-            else return "ERR invalid state filter\n";
+            else
+                return "ERR list: invalid state filter '" + f +
+                       "'; action: use QUEUED, RUNNING, SUCCEEDED, FAILED or CANCELED\n";
             rows = reg.by_state(s);
         } else {
             rows = reg.all();
@@ -211,10 +236,16 @@ std::string handle_request(JobRegistry& reg,
     }
 
     if (verb == "CANCEL") {
-        if (parts.size() < 2) return "ERR cancel requires id\n";
-        int id = std::atoi(parts[1].c_str());
+        if (parts.size() < 2 || parts[1].empty())
+            return "ERR cancel: missing job id; action: send CANCEL <id>\n";
+        int id = 0;
+        if (!parse_job_id(parts[1], id))
+            return "ERR cancel: invalid job id '" + parts[1] +
+                   "'; action: use a positive numeric id\n";
         Job* j = reg.find(id);
-        if (!j) return "ERR job not found\n";
+        if (!j)
+            return "ERR cancel: job " + std::to_string(id) +
+                   " not found; action: check the id with LIST\n";
 
         if (j->state == JobState::QUEUED) {
             j->state = JobState::CANCELED;
@@ -224,8 +255,11 @@ std::string handle_request(JobRegistry& reg,
             return "OK cancel requested (QUEUED)\n";
         }
         if (j->state != JobState::RUNNING)
-            return "ERR job already terminal\n";
-        if (!job_runner::request_cancel(*j)) return "ERR kill failed\n";
+            return "ERR cancel: job " + std::to_string(id) +
+                   " is already terminal; action: no cancellation needed\n";
+        if (!job_runner::request_cancel(*j))
+            return "ERR cancel: could not signal job " + std::to_string(id) +
+                   "; action: check its state with STATUS\n";
         logger::warn(j->id, "cancel while RUNNING (SIGTERM)");
         return "OK cancel requested (RUNNING)\n";
     }
@@ -246,7 +280,8 @@ std::string handle_request(JobRegistry& reg,
         return "OK shutting down\n";
     }
 
-    return "ERR unknown verb\n";
+    return "ERR " + verb +
+           ": unknown operation; action: use PING, SUBMIT, STATUS, LIST, CANCEL, HEALTH or SHUTDOWN\n";
 }
 
 void check_timeouts(JobRegistry& reg, int max_timeout_sec,
@@ -362,7 +397,8 @@ int run_daemon() {
         bool too_long = false;
         std::string req = ipc::recv_line(cfd, ipc::kMaxLineBytes, &too_long);
         if (too_long) {
-            ipc::send_all(cfd, "ERR request too large: max 65536 bytes per line\n");
+            ipc::send_all(cfd,
+                "ERR request: line exceeds 65536 bytes; action: send a shorter request\n");
             ::close(cfd);
             continue;
         }
